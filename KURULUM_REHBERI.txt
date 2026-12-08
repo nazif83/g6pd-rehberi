@@ -1,0 +1,25 @@
+G6PD İLAÇ & BESİN REHBERİ (100% İNTERNETSİZ / OFFLINE)
+======================================================
+
+Bu pakette hiçbir dış internet kütüphanesi yoktur. Telefonunuza kurduktan sonra
+uçak modunda (internetsiz) dahi barkod okuyucu, kırmızı/sarı/yeşil ışık uyarıları
+ve görsel besin kütüphanesi eksiksiz çalışır.
+
+------------------------------------------------------
+YÖNTEM 1: EN KOLAY YOL (1 DAKİKADA TELEFONA KURULUM)
+------------------------------------------------------
+1. Bu ZIP dosyasını klasöre çıkarın.
+2. Tarayıcıdan https://app.netlify.com/drop adresine gidin.
+3. Sadece "www" klasörünü sürükleyip bırakın.
+4. Oluşan https://... linkini Android telefonunuzda CHROME ile açın.
+5. Chrome sağ üst menüden (3 nokta) "Ana ekrana ekle" / "Uygulamayı yükle" deyin.
+6. Artık telefonunuzda normal bir uygulama gibi görünür ve İNTERNETSİZ çalışır!
+
+------------------------------------------------------
+YÖNTEM 2: GERÇEK ANDROID APK DOSYASI ÜRETME (ÜCRETSİZ)
+------------------------------------------------------
+1. GitHub hesabınızda yeni bir depo (repository) açın.
+2. Bu ZIP içindeki TÜM dosya ve klasörleri (.github dahil) depoya yükleyin.
+3. Üst menüden "Actions" sekmesine girin.
+4. 2-3 dakika içinde işlem yeşil tik olunca içine girip "G6PD-Rehberi-APK"
+   dosyasını indirin ve telefonunuza kurun.
