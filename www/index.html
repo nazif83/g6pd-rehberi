@@ -55,7 +55,7 @@
     video#camera { width: 100%; height: 100%; object-fit: cover; display: none; }
     .scan-overlay { position: absolute; inset: 0; pointer-events: none; display: none; align-items: center; justify-content: center; }
     .scan-frame {
-      width: 72%; height: 58%; border: 3px solid var(--primary); border-radius: 14px;
+      width: 70%; height: 58%; border: 3px solid var(--primary); border-radius: 14px;
       box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.45); position: relative;
     }
     .scan-line {
@@ -63,15 +63,26 @@
       background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: scanMove 2s infinite ease-in-out;
     }
     @keyframes scanMove { 0%, 100% { top: 12%; } 50% { top: 86%; } }
+    .focus-hint {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.78); color: #e2e8f0; font-size: 11px;
+      padding: 4px 10px; border-radius: 99px; pointer-events: none; white-space: nowrap;
+    }
     .camera-placeholder { text-align: center; padding: 20px; color: var(--muted); font-size: 13px; line-height: 1.5; }
-    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
-    .btn { flex: 1; padding: 12px 12px; border-radius: 12px; border: none; font-size: 13.5px; font-weight: 700; cursor: pointer; text-align: center; }
+    .zoom-bar {
+      display: none; align-items: center; gap: 10px; margin-top: 10px;
+      background: #0f172a; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--card-border);
+      font-size: 12px; color: #cbd5e1;
+    }
+    .zoom-bar input[type="range"] { flex: 1; accent-color: var(--primary); }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .btn { flex: 1; min-width: 96px; padding: 11px 10px; border-radius: 12px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; text-align: center; }
     .btn-primary { background: var(--primary); color: #0f172a; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-secondary { background: #334155; color: #f8fafc; }
     .btn-success { background: var(--safe); color: #fff; }
     .btn-warn { background: #f59e0b; color: #0f172a; }
-    .status-text { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center; }
+    .status-text { margin-top: 9px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.4; }
     .search-input {
       width: 100%; padding: 12px 14px; border-radius: 12px;
       border: 1px solid var(--card-border); background: #0f172a;
@@ -195,19 +206,36 @@
     <section id="tab-scanner">
       <div class="card">
         <div class="card-title"><span>📷 Barkod, İTS Karekod & QR Tara</span></div>
-        <div class="scanner-box">
+        <div class="scanner-box" id="scannerBox" onclick="triggerRefocus()">
           <video id="camera" playsinline muted></video>
-          <div id="scanOverlay" class="scan-overlay"><div class="scan-frame"><div class="scan-line"></div></div></div>
+          <div id="scanOverlay" class="scan-overlay">
+            <div class="scan-frame"><div class="scan-line"></div></div>
+            <div class="focus-hint">Netleştirmek için ekrana dokunun (15–20 cm uzaktan tutun)</div>
+          </div>
           <div id="cameraPlaceholder" class="camera-placeholder">
             Arka kamerayı başlatmak için aşağıdaki butona dokunun.<br />
             Çizgi barkod, İTS karekod (DataMatrix) ve QR kod desteklenir.
           </div>
         </div>
+
+        <div id="zoomBar" class="zoom-bar">
+          <span>🔍 Yakınlaştır:</span>
+          <input type="range" id="zoomSlider" min="1" max="3" step="0.1" value="1" />
+          <span id="zoomVal">1.0x</span>
+        </div>
+
         <div class="btn-row">
-          <button id="startCamBtn" class="btn btn-primary">Kamerayı Başlat</button>
+          <button id="startCamBtn" class="btn btn-primary">📷 Kamerayı Başlat</button>
           <button id="torchBtn" class="btn btn-warn hidden">🔦 Fener</button>
+          <button id="switchCamBtn" class="btn btn-secondary hidden">🔄 Lens</button>
           <button id="stopCamBtn" class="btn btn-danger hidden">Durdur</button>
         </div>
+
+        <div class="btn-row">
+          <input type="file" id="photoScanInput" accept="image/*" capture="environment" style="display:none;" />
+          <button class="btn btn-secondary" onclick="document.getElementById('photoScanInput').click()">📸 Net Fotoğraf Çekip Tara (QR/Karekod)</button>
+        </div>
+
         <div id="camStatus" class="status-text">Hazır (CPIC 2023 • İnternetsiz çalışır)</div>
       </div>
 
@@ -215,20 +243,20 @@
         <div class="card-title"><span>⚡ Hızlı Işık & Karekod Testi</span></div>
         <div class="quick-grid">
           <button class="quick-btn red" onclick="evaluateByBarcode('8699680340029')">🔴 Dapson (Kırmızı)</button>
-          <button class="quick-btn yellow" onclick="evaluateByBarcode(']d2010869957801347921123456')">🟡 İTS Karekod (Sarı)</button>
-          <button class="quick-btn green" onclick="evaluateByBarcode('8699717010109')">🟢 Parol (Yeşil)</button>
+          <button class="quick-btn yellow" onclick="evaluateByBarcode('8699717010109')">🟡 Parol (Sarı/Doz)</button>
+          <button class="quick-btn green" onclick="evaluateByBarcode('8699527093569')">🟢 Allerset (Yeşil)</button>
           <button class="quick-btn gray" onclick="evaluateByBarcode('9999999999999')">❓ Kayıtsız Barkod</button>
         </div>
       </div>
 
       <div class="card">
         <div class="card-title"><span>🔎 Barkod, İlaç veya Etken Madde Ara</span></div>
-        <input id="drugSearch" class="search-input" type="text" placeholder="Örn: Dapson, Bactrim, Coraspin, Parol, 8699..." />
+        <input id="drugSearch" class="search-input" type="text" placeholder="Örn: Parol, Dapson, Bactrim, Coraspin, 8699..." />
         <div id="drugResults" class="search-results"></div>
       </div>
     </section>
 
-    <!-- TAB 2: LIBRARY (FOOD + COSMETICS/CHEMICALS) -->
+    <!-- TAB 2: LIBRARY -->
     <section id="tab-library" class="hidden">
       <div class="card">
         <div class="card-title"><span>📚 Gıda, Bitki & Kimyasal Kütüphanesi</span></div>
@@ -320,9 +348,7 @@
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
     }
 
-    // Embedded Example Excel Template (Base64 .xlsx - 100% offline download)
     const TEMPLATE_XLSX_B64 = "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";
-
     const DEFAULT_DRUG_MAP = window.DRUG_MAP || {};
     let ACTIVE_DRUG_MAP = DEFAULT_DRUG_MAP;
     let ACTIVE_DB_META = { source: "TİTCK 04.12.2026 (Yerleşik)" };
@@ -330,26 +356,28 @@
     const RISK_NOTES = {
       red: "CPIC 2023 / DSÖ Yüksek Risk: G6PD eksikliğinde kesinlikle kaçınılması gereken etken madde içerir.",
       yellow: "Orta Risk / Prospektüs Uyarılı (Doza Bağlı): Özellikle ateşli hastalıkta, yüksek dozda veya ağır G6PD varyantlarında (Sınıf A/B) hekim değerlendirmesi gerekir.",
+      yp: "Parasetamol (Asetaminofen) — Doza Bağlı Dikkat: CPIC 2023 kılavuzuna göre normal tedavi dozlarında güvenlidir; ancak yüksek/aşırı dozlarda veya uzun süreli kullanımda risk oluşturabileceğinden mutlaka doktorun önerdiği dozda kullanılmalıdır.",
       green: "CPIC 2023 Düşük-Sıfır Risk: Standart tedavi dozlarında bilinen bir G6PD riski bulunmamaktadır.",
       gl: "Düşük Doz Aspirin (≤1 g/gün) CPIC 2023'e göre düşük risklidir; ancak yüksek ateşli durumlarda veya günlük 1 gramı aşan kullanımlarda mutlaka hekime danışılmalıdır."
     };
 
     function riskCodeToStyle(c) {
       if (c === 'r') return 'red';
-      if (c === 'y') return 'yellow';
+      if (c === 'y' || c === 'yp') return 'yellow';
       return 'green';
     }
     function riskCodeToNote(c) {
       if (c === 'r') return RISK_NOTES.red;
       if (c === 'y') return RISK_NOTES.yellow;
+      if (c === 'yp') return RISK_NOTES.yp;
       if (c === 'gl') return RISK_NOTES.gl;
       return RISK_NOTES.green;
     }
 
-    // --- IndexedDB Persistence for Manual Excel Updates ---
+    // --- IndexedDB Persistence ---
     function openIDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('g6pd_db_v5', 1);
+        const req = indexedDB.open('g6pd_db_v6', 1);
         req.onupgradeneeded = () => req.result.createObjectStore('kv');
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -389,7 +417,7 @@
       for (let i = 0; i < entries.length; i++) {
         const c = entries[i][2];
         if (c === 'r') r++;
-        else if (c === 'y') y++;
+        else if (c === 'y' || c === 'yp') y++;
         else g++;
       }
       const total = entries.length;
@@ -408,116 +436,27 @@
       return { barcode: bc, name: item[0], substance: item[1], risk: riskCodeToStyle(rc), note: riskCodeToNote(rc) };
     }
 
-    // --- 2026 Updated Food, Plants, Cosmetics & Chemicals Library ---
+    // --- 2026 Library ---
     const LIBRARY_DB = [
-      {
-        cat: "food", risk: "red",
-        name: "Bakla (Taze, Kuru, Un & Protein)",
-        aliases: "Vicia faba, fava bean, broad bean, bakla unu, bakla proteini (fava bean protein isolate)",
-        desc: "CPIC literatüründe hemolizi kesin kanıtlanmış tek besindir. Vegan ve glütensiz ürünlerdeki bakla proteini izolatına dikkat edin.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><ellipse cx="24" cy="36" rx="13" ry="17" fill="#4ade80" stroke="#166534" stroke-width="3" transform="rotate(-20 24 36)"/><ellipse cx="42" cy="30" rx="12" ry="16" fill="#22c55e" stroke="#166534" stroke-width="3" transform="rotate(20 42 30)"/></svg>`
-      },
-      {
-        cat: "food", risk: "red",
-        name: "Kudret Narı",
-        aliases: "Bitter melon, bitter gourd, Momordica charantia",
-        desc: "Bakladaki hemolitik visin (vicine) bileşiğini içerir. G6PD eksikliğinde kesinlikle kaçınılmalıdır.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><ellipse cx="32" cy="32" rx="14" ry="22" fill="#f97316" stroke="#9a3412" stroke-width="3"/><circle cx="28" cy="24" r="3" fill="#fed7aa"/><circle cx="36" cy="32" r="3" fill="#fed7aa"/><circle cx="29" cy="40" r="3" fill="#fed7aa"/></svg>`
-      },
-      {
-        cat: "food", risk: "red",
-        name: "Berberin İçeren Asya Bitkileri",
-        aliases: "Coptis chinensis, Huang Lian, berberin ekstreleri",
-        desc: "Geleneksel Asya bitkisel karışımlarında bulunan berberin türevleri yüksek risk taşır; kaçınılmalıdır.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><path d="M18 46 C18 22, 46 16, 46 16 C46 16, 46 46, 18 46 Z" fill="#ca8a04" stroke="#713f12" stroke-width="3"/><path d="M18 46 L42 22" stroke="#fef08a" stroke-width="2.5"/></svg>`
-      },
-      {
-        cat: "food", risk: "yellow",
-        name: "Yapay Gıda Boyaları",
-        aliases: "Sentetik renklendiriciler, Sudan boyaları (Beta-naftol türevli baharat/gıda boyaları)",
-        desc: "Oksidatif stres riski nedeniyle sentetik boyalı gıdalar ve renkli baharatlar dikkatle tüketilmelidir.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><path d="M32 12 C20 28, 18 44, 32 52 C46 44, 44 28, 32 12 Z" fill="#ec4899" stroke="#9d174d" stroke-width="3"/></svg>`
-      },
-      {
-        cat: "food", risk: "yellow",
-        name: "Yüksek Doz C Vitamini Takviyesi",
-        aliases: "Askorbik asit (ascorbic acid) yüksek doz efervesan/takviye",
-        desc: "Meyve-sebzedeki standart C vitamini güvenlidir; ancak yüksek doz takviyeler risk oluşturabilir.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="19" fill="#f97316" stroke="#fed7aa" stroke-width="3"/><text x="32" y="39" text-anchor="middle" fill="#fff" font-size="22" font-weight="900">C</text></svg>`
-      },
-      {
-        cat: "food", risk: "yellow",
-        name: "Diğer Baklagiller & Proteinleri",
-        aliases: "Soya, soya yağı, soya proteini, bezelye proteini (pea protein), yer fıstığı, çemen otu (fenugreek)",
-        desc: "Çapraz reaksiyon ihtimaline karşı güncel hasta vakfı rehberlerinde ihtiyat (sarı) sınıfında tutulur.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><rect x="16" y="20" width="32" height="26" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="3"/><circle cx="26" cy="33" r="4" fill="#b45309"/><circle cx="38" cy="33" r="4" fill="#b45309"/></svg>`
-      },
-      {
-        cat: "food", risk: "yellow",
-        name: "Kinin & Salisilat İçeren Gıdalar",
-        aliases: "Tonik su (quinine), yaban mersini, kırmızı şarap",
-        desc: "Kinin, doğal salisilat ve mavi boya riski nedeniyle doza bağlı dikkat gerektirir.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><rect x="20" y="14" width="24" height="36" rx="4" fill="#38bdf8" fill-opacity="0.35" stroke="#38bdf8" stroke-width="3"/><circle cx="28" cy="34" r="2.5" fill="#fff"/><circle cx="36" cy="27" r="2" fill="#fff"/></svg>`
-      },
-      {
-        cat: "food", risk: "yellow",
-        name: "Aşırı İşlenmiş Gıdalar & Mentol",
-        aliases: "Soya yağında kızartılmış atıştırmalıklar, işlenmiş şarküteri, hazır soslar, mentollü şeker/sakız",
-        desc: "Katkı maddeleri, mentol ve oksidan bileşenler açısından etiket kontrolü önerilir.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="18" fill="#10b981" fill-opacity="0.25" stroke="#10b981" stroke-width="3"/><path d="M22 36 Q32 18 42 36" fill="none" stroke="#6ee7b7" stroke-width="3"/></svg>`
-      },
-      {
-        cat: "food", risk: "green",
-        name: "İşlenmemiş Temel Besinler",
-        aliases: "Koyu yeşil yapraklı sebzeler, çoğu meyve-sebze, yumurta, balık, yağsız et, tavuk, tam tahıllar",
-        desc: "G6PD eksikliğinde güvenle tüketilebilen, işlenmemiş sağlıklı temel gıda grubudur.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="#16a34a" fill-opacity="0.25" stroke="#22c55e" stroke-width="3"/><path d="M22 33 L29 40 L43 24" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/></svg>`
-      },
-      {
-        cat: "chem", risk: "red",
-        name: "Naftalin (Naphthalene)",
-        aliases: "Güve tabletleri, bazı ağır temizlik ve koku gidericiler",
-        desc: "Solunması veya giysilerle teması ciddi hemolitik krize yol açar. Evde kesinlikle bulundurulmamalıdır.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="24" cy="38" r="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/><circle cx="41" cy="36" r="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="3"/><circle cx="32" cy="22" r="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="3"/></svg>`
-      },
-      {
-        cat: "chem", risk: "red",
-        name: "Kına (Henna)",
-        aliases: "Lawsonia inermis, saç boyaları, hint kınası, geçici dövmeler",
-        desc: "Özellikle çocuklarda ciltten emilimle ağır hemoliz riski taşır. Kesinlikle kaçınılmalıdır.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><path d="M32 10 C18 24, 16 42, 32 54 C48 42, 46 24, 32 10 Z" fill="#9a3412" stroke="#fed7aa" stroke-width="2.5"/><path d="M32 18 L32 48" stroke="#fdba74" stroke-width="2"/></svg>`
-      },
-      {
-        cat: "chem", risk: "red",
-        name: "Beta-Naftol & Naftilhidroksilamin",
-        aliases: "Ağır fırın, banyo ve lavabo açıcı temizleyiciler",
-        desc: "Ağır kimyasal temizleyicilerdeki bu bileşikler yüksek oksidan etkiye sahiptir; kaçınılmalıdır.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><polygon points="32,12 52,48 12,48" fill="#dc2626" fill-opacity="0.3" stroke="#ef4444" stroke-width="3"/><text x="32" y="43" text-anchor="middle" fill="#fca5a5" font-size="22" font-weight="900">!</text></svg>`
-      },
-      {
-        cat: "chem", risk: "yellow",
-        name: "Kafur (Camphor) & Mentol",
-        aliases: "Soğutucu jeller, kas gevşetici merhemler, buhar/masaj kremleri, kaşıntı losyonları",
-        desc: "Özellikle çocuklarda ciltten emilim ve soluma yoluyla risk oluşturabilir; dikkatli kullanılmalıdır.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><rect x="20" y="16" width="24" height="34" rx="6" fill="#0ea5e9" fill-opacity="0.25" stroke="#38bdf8" stroke-width="3"/><path d="M26 32 H38 M32 26 V38" stroke="#7dd3fc" stroke-width="3"/></svg>`
-      },
-      {
-        cat: "chem", risk: "yellow",
-        name: "Salisilik Asit (Salicylic Acid)",
-        aliases: "Akne temizleyiciler, peeling ürünleri, kepek şampuanları",
-        desc: "Geniş cilt yüzeylerinde veya sık kullanımda emilim riski nedeniyle dikkatli kullanılmalıdır.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="18" fill="#eab308" fill-opacity="0.2" stroke="#eab308" stroke-width="3"/><circle cx="32" cy="32" r="6" fill="#fde047"/></svg>`
-      },
-      {
-        cat: "chem", risk: "yellow",
-        name: "Sentetik Parfüm / Boya & Baklagil Özleri",
-        aliases: "Soya proteini veya yer fıstığı yağı içeren bebek/cilt kremleri",
-        desc: "Kozmetik ve bebek bakım ürünlerinde içerik etiketi kontrol edilerek dikkatli kullanılmalıdır.",
-        svg: `<svg width="58" height="58" viewBox="0 0 64 64"><rect x="22" y="22" width="20" height="28" rx="4" fill="#a855f7" fill-opacity="0.25" stroke="#c084fc" stroke-width="3"/><rect x="27" y="14" width="10" height="8" rx="2" fill="#c084fc"/></svg>`
-      }
+      { cat: "food", risk: "red", name: "Bakla (Taze, Kuru, Un & Protein)", aliases: "Vicia faba, fava bean, broad bean, bakla unu, bakla proteini (fava bean protein isolate)", desc: "CPIC literatüründe hemolizi kesin kanıtlanmış tek besindir. Vegan ve glütensiz ürünlerdeki bakla proteini izolatına dikkat edin.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><ellipse cx="24" cy="36" rx="13" ry="17" fill="#4ade80" stroke="#166534" stroke-width="3" transform="rotate(-20 24 36)"/><ellipse cx="42" cy="30" rx="12" ry="16" fill="#22c55e" stroke="#166534" stroke-width="3" transform="rotate(20 42 30)"/></svg>` },
+      { cat: "food", risk: "red", name: "Kudret Narı", aliases: "Bitter melon, bitter gourd, Momordica charantia", desc: "Bakladaki hemolitik visin (vicine) bileşiğini içerir. G6PD eksikliğinde kesinlikle kaçınılmalıdır.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><ellipse cx="32" cy="32" rx="14" ry="22" fill="#f97316" stroke="#9a3412" stroke-width="3"/><circle cx="28" cy="24" r="3" fill="#fed7aa"/><circle cx="36" cy="32" r="3" fill="#fed7aa"/><circle cx="29" cy="40" r="3" fill="#fed7aa"/></svg>` },
+      { cat: "food", risk: "red", name: "Berberin İçeren Asya Bitkileri", aliases: "Coptis chinensis, Huang Lian, berberin ekstreleri", desc: "Geleneksel Asya bitkisel karışımlarında bulunan berberin türevleri yüksek risk taşır; kaçınılmalıdır.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><path d="M18 46 C18 22, 46 16, 46 16 C46 16, 46 46, 18 46 Z" fill="#ca8a04" stroke="#713f12" stroke-width="3"/><path d="M18 46 L42 22" stroke="#fef08a" stroke-width="2.5"/></svg>` },
+      { cat: "food", risk: "yellow", name: "Yapay Gıda Boyaları", aliases: "Sentetik renklendiriciler, Sudan boyaları (Beta-naftol türevli baharat/gıda boyaları)", desc: "Oksidatif stres riski nedeniyle sentetik boyalı gıdalar ve renkli baharatlar dikkatle tüketilmelidir.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><path d="M32 12 C20 28, 18 44, 32 52 C46 44, 44 28, 32 12 Z" fill="#ec4899" stroke="#9d174d" stroke-width="3"/></svg>` },
+      { cat: "food", risk: "yellow", name: "Yüksek Doz C Vitamini Takviyesi", aliases: "Askorbik asit (ascorbic acid) yüksek doz efervesan/takviye", desc: "Meyve-sebzedeki standart C vitamini güvenlidir; ancak yüksek doz takviyeler risk oluşturabilir.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="19" fill="#f97316" stroke="#fed7aa" stroke-width="3"/><text x="32" y="39" text-anchor="middle" fill="#fff" font-size="22" font-weight="900">C</text></svg>` },
+      { cat: "food", risk: "yellow", name: "Diğer Baklagiller & Proteinleri", aliases: "Soya, soya yağı, soya proteini, bezelye proteini (pea protein), yer fıstığı, çemen otu (fenugreek)", desc: "Çapraz reaksiyon ihtimaline karşı güncel hasta vakfı rehberlerinde ihtiyat (sarı) sınıfında tutulur.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><rect x="16" y="20" width="32" height="26" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="3"/><circle cx="26" cy="33" r="4" fill="#b45309"/><circle cx="38" cy="33" r="4" fill="#b45309"/></svg>` },
+      { cat: "food", risk: "yellow", name: "Kinin & Salisilat İçeren Gıdalar", aliases: "Tonik su (quinine), yaban mersini, kırmızı şarap", desc: "Kinin, doğal salisilat ve mavi boya riski nedeniyle doza bağlı dikkat gerektirir.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><rect x="20" y="14" width="24" height="36" rx="4" fill="#38bdf8" fill-opacity="0.35" stroke="#38bdf8" stroke-width="3"/><circle cx="28" cy="34" r="2.5" fill="#fff"/><circle cx="36" cy="27" r="2" fill="#fff"/></svg>` },
+      { cat: "food", risk: "yellow", name: "Aşırı İşlenmiş Gıdalar & Mentol", aliases: "Soya yağında kızartılmış atıştırmalıklar, işlenmiş şarküteri, hazır soslar, mentollü şeker/sakız", desc: "Katkı maddeleri, mentol ve oksidan bileşenler açısından etiket kontrolü önerilir.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="18" fill="#10b981" fill-opacity="0.25" stroke="#10b981" stroke-width="3"/><path d="M22 36 Q32 18 42 36" fill="none" stroke="#6ee7b7" stroke-width="3"/></svg>` },
+      { cat: "food", risk: "green", name: "İşlenmemiş Temel Besinler", aliases: "Koyu yeşil yapraklı sebzeler, çoğu meyve-sebze, yumurta, balık, yağsız et, tavuk, tam tahıllar", desc: "G6PD eksikliğinde güvenle tüketilebilen, işlenmemiş sağlıklı temel gıda grubudur.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="#16a34a" fill-opacity="0.25" stroke="#22c55e" stroke-width="3"/><path d="M22 33 L29 40 L43 24" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/></svg>` },
+      { cat: "chem", risk: "red", name: "Naftalin (Naphthalene)", aliases: "Güve tabletleri, bazı ağır temizlik ve koku gidericiler", desc: "Solunması veya giysilerle teması ciddi hemolitik krize yol açar. Evde kesinlikle bulundurulmamalıdır.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="24" cy="38" r="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/><circle cx="41" cy="36" r="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="3"/><circle cx="32" cy="22" r="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="3"/></svg>` },
+      { cat: "chem", risk: "red", name: "Kına (Henna)", aliases: "Lawsonia inermis, saç boyaları, hint kınası, geçici dövmeler", desc: "Özellikle çocuklarda ciltten emilimle ağır hemoliz riski taşır. Kesinlikle kaçınılmalıdır.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><path d="M32 10 C18 24, 16 42, 32 54 C48 42, 46 24, 32 10 Z" fill="#9a3412" stroke="#fed7aa" stroke-width="2.5"/><path d="M32 18 L32 48" stroke="#fdba74" stroke-width="2"/></svg>` },
+      { cat: "chem", risk: "red", name: "Beta-Naftol & Naftilhidroksilamin", aliases: "Ağır fırın, banyo ve lavabo açıcı temizleyiciler", desc: "Ağır kimyasal temizleyicilerdeki bu bileşikler yüksek oksidan etkiye sahiptir; kaçınılmalıdır.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><polygon points="32,12 52,48 12,48" fill="#dc2626" fill-opacity="0.3" stroke="#ef4444" stroke-width="3"/><text x="32" y="43" text-anchor="middle" fill="#fca5a5" font-size="22" font-weight="900">!</text></svg>` },
+      { cat: "chem", risk: "yellow", name: "Kafur (Camphor) & Mentol", aliases: "Soğutucu jeller, kas gevşetici merhemler, buhar/masaj kremleri, kaşıntı losyonları", desc: "Özellikle çocuklarda ciltten emilim ve soluma yoluyla risk oluşturabilir; dikkatli kullanılmalıdır.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><rect x="20" y="16" width="24" height="34" rx="6" fill="#0ea5e9" fill-opacity="0.25" stroke="#38bdf8" stroke-width="3"/><path d="M26 32 H38 M32 26 V38" stroke="#7dd3fc" stroke-width="3"/></svg>` },
+      { cat: "chem", risk: "yellow", name: "Salisilik Asit (Salicylic Acid)", aliases: "Akne temizleyiciler, peeling ürünleri, kepek şampuanları", desc: "Geniş cilt yüzeylerinde veya sık kullanımda emilim riski nedeniyle dikkatli kullanılmalıdır.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="18" fill="#eab308" fill-opacity="0.2" stroke="#eab308" stroke-width="3"/><circle cx="32" cy="32" r="6" fill="#fde047"/></svg>` },
+      { cat: "chem", risk: "yellow", name: "Sentetik Parfüm / Boya & Baklagil Özleri", aliases: "Soya proteini veya yer fıstığı yağı içeren bebek/cilt kremleri", desc: "Kozmetik ve bebek bakım ürünlerinde içerik etiketi kontrol edilerek dikkatli kullanılmalıdır.", svg: `<svg width="58" height="58" viewBox="0 0 64 64"><rect x="22" y="22" width="20" height="28" rx="4" fill="#a855f7" fill-opacity="0.25" stroke="#c084fc" stroke-width="3"/><rect x="27" y="14" width="10" height="8" rx="2" fill="#c084fc"/></svg>` }
     ];
 
     let soundEnabled = true, stream = null, scanTimer = null, torchOn = false;
+    let backCameras = [], currentCamIdx = 0;
     let currentCatFilter = 'all', currentRiskFilter = 'all';
 
     document.getElementById('soundToggle').addEventListener('click', (e) => {
@@ -545,43 +484,25 @@
       const add = (c) => {
         if (c && c.length >= 8 && !candidates.includes(c)) candidates.push(c);
       };
-
-      // Clean GS1 Symbology Identifiers (]d2, ]Q3, ]C1, ]E0) and control chars (FNC1 \x1d)
       const cleaned = str.replace(/^\][a-zA-Z][0-9]/, '').replace(/[\x00-\x1f]/g, ' ').trim();
 
-      // 1. GS1 Digital Link URL (e.g. https://.../01/08699717010109/21/...)
       const urlGtin = cleaned.match(/\/01\/(\d{13,14})/) || cleaned.match(/[?&]01=(\d{13,14})/);
-      if (urlGtin) {
-        add(urlGtin[1].replace(/^0/, ''));
-        add(urlGtin[1]);
-      }
+      if (urlGtin) { add(urlGtin[1].replace(/^0/, '')); add(urlGtin[1]); }
 
-      // 2. GS1 AI (01) with or without parentheses: (01)08699... or 0108699... or 010868...
       const gs1Match = cleaned.match(/^(?:\(01\)|01)(\d{14})/);
-      if (gs1Match) {
-        add(gs1Match[1].replace(/^0/, ''));
-        add(gs1Match[1]);
-      }
+      if (gs1Match) { add(gs1Match[1].replace(/^0/, '')); add(gs1Match[1]); }
 
-      // 3. Anywhere inside string: Turkish 13-digit drug barcode starting with 868 or 869
       const trMatches = cleaned.match(/86[89]\d{10}/g);
-      if (trMatches) {
-        for (const m of trMatches) add(m);
-      }
+      if (trMatches) { for (const m of trMatches) add(m); }
 
-      // 4. Plain digits fallback (standard EAN-13 / EAN-8 / UPC)
       const digitsOnly = cleaned.replace(/[^0-9]/g, '');
       if (digitsOnly.length >= 8 && digitsOnly.length <= 14) {
         add(digitsOnly);
-        if (digitsOnly.length === 14 && digitsOnly.startsWith('0')) {
-          add(digitsOnly.substring(1));
-        }
+        if (digitsOnly.length === 14 && digitsOnly.startsWith('0')) add(digitsOnly.substring(1));
       } else if (digitsOnly.startsWith('01') && digitsOnly.length >= 16) {
         const g14 = digitsOnly.substring(2, 16);
-        add(g14.replace(/^0/, ''));
-        add(g14);
+        add(g14.replace(/^0/, '')); add(g14);
       }
-
       return { candidates, isUrl: /^https?:\/\//i.test(str), raw: str };
     }
 
@@ -601,7 +522,7 @@
         if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 400]);
       } else if (drug.risk === 'yellow') {
         subLabel.textContent = 'DİKKAT GEREKTİREN ETKEN MADDE';
-        icon.textContent = '⚠️'; level.textContent = 'ORTA RİSK / DİKKATLİ KULLANIM';
+        icon.textContent = '⚠️'; level.textContent = 'DİKKATLİ KULLANIM / DOZA BAĞLI';
         if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
       } else if (drug.risk === 'notfound') {
         subLabel.textContent = 'DURUM';
@@ -620,12 +541,8 @@
       const { candidates, isUrl, raw } = extractBarcodeCandidates(rawCode);
       for (const code of candidates) {
         const found = getDrugByBarcode(code);
-        if (found) {
-          showAlert(found);
-          return;
-        }
+        if (found) { showAlert(found); return; }
       }
-
       if (isUrl && candidates.length === 0) {
         showAlert({
           name: "QR Bağlantı: " + raw.slice(0, 60),
@@ -635,7 +552,6 @@
         });
         return;
       }
-
       const displayCode = candidates[0] || raw.slice(0, 40) || "Geçersiz";
       showAlert({
         name: "Okunan Kod: " + displayCode,
@@ -645,23 +561,96 @@
       });
     }
 
-    // --- Camera & Native Offline BarcodeDetector (HD + Autofocus + Torch + QR/DataMatrix) ---
+    // --- Upgraded HD Camera + Autofocus + Tap-to-Focus + Zoom + Lens Switch + Photo Scan ---
     const videoEl = document.getElementById('camera'), startBtn = document.getElementById('startCamBtn'),
           stopBtn = document.getElementById('stopCamBtn'), torchBtn = document.getElementById('torchBtn'),
+          switchCamBtn = document.getElementById('switchCamBtn'), zoomBar = document.getElementById('zoomBar'),
+          zoomSlider = document.getElementById('zoomSlider'), zoomVal = document.getElementById('zoomVal'),
           camStatus = document.getElementById('camStatus'), scanOverlay = document.getElementById('scanOverlay'),
           placeholder = document.getElementById('cameraPlaceholder');
 
-    async function startCamera() {
+    async function getDetector() {
+      if (!('BarcodeDetector' in window)) return null;
+      const desired = ['data_matrix', 'qr_code', 'ean_13', 'ean_8', 'code_128', 'upc_a', 'upc_e', 'aztec'];
+      let formats = desired;
+      if (typeof BarcodeDetector.getSupportedFormats === 'function') {
+        try {
+          const supported = await BarcodeDetector.getSupportedFormats();
+          const valid = desired.filter(f => supported.includes(f));
+          if (valid.length > 0) formats = valid;
+        } catch (e) {}
+      }
+      return { detector: new BarcodeDetector({ formats }), formats };
+    }
+
+    async function applyFocusAndZoom(track) {
+      if (!track || typeof track.getCapabilities !== 'function') return;
+      const caps = track.getCapabilities();
+      if (caps.focusMode && caps.focusMode.includes('continuous')) {
+        track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+      }
+      if (caps.torch) {
+        torchOn = false;
+        torchBtn.textContent = '🔦 Fener';
+        torchBtn.classList.remove('hidden');
+      } else {
+        torchBtn.classList.add('hidden');
+      }
+      if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+        const maxZ = Math.min(caps.zoom.max, 4);
+        zoomSlider.min = caps.zoom.min;
+        zoomSlider.max = maxZ;
+        zoomSlider.step = caps.zoom.step || 0.1;
+        const initZ = Math.min(1.5, maxZ);
+        zoomSlider.value = initZ;
+        zoomVal.textContent = Number(initZ).toFixed(1) + 'x';
+        zoomBar.style.display = 'flex';
+        track.applyConstraints({ advanced: [{ zoom: initZ }] }).catch(() => {});
+      } else {
+        zoomBar.style.display = 'none';
+      }
+    }
+
+    async function triggerRefocus() {
+      if (!stream) return;
+      const track = stream.getVideoTracks()[0];
+      if (!track || typeof track.getCapabilities !== 'function') return;
+      const caps = track.getCapabilities();
+      if (caps.focusMode) {
+        try {
+          if (caps.focusMode.includes('single-shot')) {
+            await track.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] });
+          }
+          setTimeout(() => {
+            if (caps.focusMode.includes('continuous')) {
+              track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+            }
+          }, 600);
+          camStatus.textContent = '🎯 Kamera yeniden odaklandı...';
+        } catch (e) {}
+      }
+    }
+
+    zoomSlider.addEventListener('input', () => {
+      const z = parseFloat(zoomSlider.value);
+      zoomVal.textContent = z.toFixed(1) + 'x';
+      if (stream) {
+        const track = stream.getVideoTracks()[0];
+        if (track) track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+      }
+    });
+
+    async function startCamera(deviceId) {
       try {
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+        if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
         camStatus.textContent = 'Kamera açılıyor...';
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
-          audio: false
-        });
+
+        const videoConstraints = deviceId
+          ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+          : { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } };
+
+        stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
         videoEl.srcObject = stream;
         await videoEl.play();
         videoEl.style.display = 'block';
@@ -670,32 +659,25 @@
         startBtn.classList.add('hidden');
         stopBtn.classList.remove('hidden');
 
-        // Enable continuous autofocus and check torch support
-        const track = stream.getVideoTracks()[0];
-        if (track && typeof track.getCapabilities === 'function') {
-          const caps = track.getCapabilities();
-          if (caps.focusMode && caps.focusMode.includes('continuous')) {
-            track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-          }
-          if (caps.torch) {
-            torchOn = false;
-            torchBtn.textContent = '🔦 Fener';
-            torchBtn.classList.remove('hidden');
-          }
-        }
+        // List back cameras for lens switching (fixes blurry wide-angle lens selection)
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          backCameras = devices.filter(d => d.kind === 'videoinput' && !/front|ön/i.test(d.label));
+          if (backCameras.length > 1) switchCamBtn.classList.remove('hidden');
+          else switchCamBtn.classList.add('hidden');
+        } catch (e) {}
 
-        if ('BarcodeDetector' in window) {
-          const desired = ['data_matrix', 'qr_code', 'ean_13', 'ean_8', 'code_128', 'upc_a', 'upc_e', 'aztec'];
-          let formats = desired;
-          if (typeof BarcodeDetector.getSupportedFormats === 'function') {
-            try {
-              const supported = await BarcodeDetector.getSupportedFormats();
-              const valid = desired.filter(f => supported.includes(f));
-              if (valid.length > 0) formats = valid;
-            } catch (e) {}
-          }
-          const detector = new BarcodeDetector({ formats });
-          camStatus.textContent = 'Barkod, İTS karekod veya QR kodu çerçeveye tutun...';
+        const track = stream.getVideoTracks()[0];
+        await applyFocusAndZoom(track);
+
+        const detInfo = await getDetector();
+        if (detInfo) {
+          const { detector, formats } = detInfo;
+          const hasQr = formats.includes('qr_code') || formats.includes('data_matrix');
+          camStatus.textContent = hasQr
+            ? 'Aktif (QR + İTS Karekod + Barkod). 15–20 cm uzaktan tutun.'
+            : 'Aktif (Barkod). QR için alttaki Fotoğraf Çekip Tara butonunu deneyin.';
+
           scanTimer = setInterval(async () => {
             if (videoEl.readyState === videoEl.HAVE_ENOUGH_DATA) {
               try {
@@ -706,14 +688,20 @@
                 }
               } catch (e) {}
             }
-          }, 250);
+          }, 220);
         } else {
-          camStatus.textContent = 'Kamera açık ancak bu cihazda yerleşik barkod/QR okuyucu desteklenmiyor.';
+          camStatus.textContent = 'Bu cihazda canlı barkod/QR okuyucu desteklenmiyor. Aşağıdan ilaç adı arayabilirsiniz.';
         }
       } catch (err) {
         camStatus.textContent = 'Kamera açılamadı: Kamera izni verildiğinden emin olun.';
       }
     }
+
+    switchCamBtn.addEventListener('click', () => {
+      if (backCameras.length < 2) return;
+      currentCamIdx = (currentCamIdx + 1) % backCameras.length;
+      startCamera(backCameras[currentCamIdx].deviceId);
+    });
 
     async function toggleTorch() {
       if (!stream) return;
@@ -723,9 +711,7 @@
         torchOn = !torchOn;
         await track.applyConstraints({ advanced: [{ torch: torchOn }] });
         torchBtn.textContent = torchOn ? '🔦 Kapat' : '🔦 Fener';
-      } catch (e) {
-        torchOn = false;
-      }
+      } catch (e) { torchOn = false; }
     }
 
     function stopCamera() {
@@ -734,13 +720,43 @@
       torchOn = false;
       videoEl.style.display = 'none';
       scanOverlay.style.display = 'none';
+      zoomBar.style.display = 'none';
       placeholder.style.display = 'block';
       startBtn.classList.remove('hidden');
       stopBtn.classList.add('hidden');
       torchBtn.classList.add('hidden');
+      switchCamBtn.classList.add('hidden');
       camStatus.textContent = 'Kamera durduruldu.';
     }
-    startBtn.addEventListener('click', startCamera);
+
+    // Native Hardware Camera Photo Scan (crystal-clear macro autofocus for small QR / DataMatrix)
+    document.getElementById('photoScanInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      stopCamera();
+      camStatus.textContent = '📸 Fotoğraftaki barkod / QR kod taranıyor...';
+      try {
+        const detInfo = await getDetector();
+        if (!detInfo) {
+          camStatus.textContent = 'Bu cihazda yerleşik barkod/QR çözücü desteklenmiyor.';
+          return;
+        }
+        const bitmap = await createImageBitmap(file);
+        const barcodes = await detInfo.detector.detect(bitmap);
+        bitmap.close();
+        if (barcodes.length > 0) {
+          camStatus.textContent = '✅ Kod okundu!';
+          evaluateByBarcode(barcodes[0].rawValue);
+        } else {
+          camStatus.textContent = '❌ Fotoğrafta barkod veya QR kod algılanamadı. Daha net ve yakın çekip tekrar deneyin.';
+        }
+      } catch (err) {
+        camStatus.textContent = '❌ Fotoğraf taranırken hata oluştu: ' + err.message;
+      }
+      e.target.value = '';
+    });
+
+    startBtn.addEventListener('click', () => startCamera());
     stopBtn.addEventListener('click', stopCamera);
     torchBtn.addEventListener('click', toggleTorch);
 
@@ -809,7 +825,7 @@
     });
     renderLibrary();
 
-    // --- CPIC 2023 + WHO + Prospectus Classifier (for Manual Excel Import) ---
+    // --- CPIC 2023 + Paracetamol Dose Caution Classifier (for Manual Excel Import) ---
     function normalizeTrAscii(str) {
       if (!str) return '';
       return String(str).trim()
@@ -824,6 +840,7 @@
 
     const JS_RED_RE = /\bdapson\b|\bdapsone\b|\brasburikaz|\brasburicase|\bpeglotikaz|\bpegloticase|\bprimakin|\bprimaquine|\btafenokin|\btafenoquine|\bmetilen mavisi|\bmethylene blue|\bmetiltiyoninyum|\bmethylthioninium|\btoluidin|\btoluidine|\bnalidiksik|\bnalidixic|\bmenadion|\bmenadione|\bvitamin k3\b|\bk3 vitamini\b/;
     const JS_ASA_RE = /\basetilsalisilik|\bacetylsalicylic|\basetil salisilik/;
+    const JS_PARA_RE = /\bparasetamol|\bparacetamol|\basetaminofen|\bacetaminophen/;
     const JS_YELLOW_RE = /\bnitrofurantoin|\bfurazolidon|\bnitrofural|\bnitrofurazon|\bnifuroksazid|\bsulfametoksazol|\bsulfamethoxazole|\bkotrimoksazol|\bcotrimoxazole|\bsulfadiazin|\bsulfadiazine|\bsulfasalazin|\bsulfasalazine|\bsulfasetamid|\bsulfacetamide|\bsulfafurazol|\bsulfisoxazole|\bsulfadoksin|\bsulfadoxine|\bsulfanilamid|\bsulfapiridin|\bsulfamethizole|\bfenazopiridin|\bphenazopyridine|\bkloramfenikol|\bchloramphenicol|\bklorokin|\bchloroquine|\bhidroksiklorokin|\bhydroxychloroquine|\bsiprofloksasin|\bciprofloxacin|\bmoksifloksasin|\bmoxifloxacin|\bofloksasin|\bofloxacin|\bnorfloksasin|\bnorfloxacin|\blevofloksasin|\blevofloxacin|\bpefloksasin|\baskorbik asit|\bascorbic acid|\bc vitamini\b|\bvitamin c\b|\bkinin\b|\bquinine\b|\bkinidin\b|\bquinidine\b|\bmetamizol|\bdipiron|\bdipyrone|\bmentol\b|\bmenthol\b|\bkafur\b|\bcamphor\b|\bsalisilik asit|\bsalicylic acid|\bglibenklamid|\bglibenclamide|\bglyburide|\bglimepirid|\bglipizid|\bgliklazid|\bizoniazid|\bisoniazid|\bprobenesid|\bprobenecid|\blevodopa|\bmetildopa|\bmethyldopa|\bkolsisin|\bcolchicine|\bdoksorubisin|\bdoxorubicin|\bprilokain|\bprilocaine|\bbenzokain|\bbenzocaine/;
 
     function classifyDrugJS(substance, drugName) {
@@ -837,60 +854,48 @@
         return 'y';
       }
       if (JS_YELLOW_RE.test(target)) return 'y';
+      if (JS_PARA_RE.test(target)) return 'yp';
       return 'g';
     }
 
-    // --- Pure-JS 100% Offline .XLSX (ZIP + DEFLATE + XML) & .CSV Parser ---
+    // --- Pure-JS Offline .XLSX & .CSV Parser ---
     function decodeXmlEntities(s) {
       return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
               .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
               .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
               .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(parseInt(d, 10)));
     }
-
     function colRefToIndex(ref) {
       const letters = ref.replace(/[^A-Z]/gi, '').toUpperCase();
       let idx = 0;
       for (let i = 0; i < letters.length; i++) idx = idx * 26 + (letters.charCodeAt(i) - 64);
       return idx - 1;
     }
-
     async function inflateRawBytes(bytes) {
       const ds = new DecompressionStream('deflate-raw');
-      const stream = new Blob([bytes]).stream().pipeThrough(ds);
-      const buf = await new Response(stream).arrayBuffer();
+      const s = new Blob([bytes]).stream().pipeThrough(ds);
+      const buf = await new Response(s).arrayBuffer();
       return new TextDecoder('utf-8').decode(buf);
     }
-
     async function extractXlsxXmlFiles(arrayBuffer) {
-      const view = new DataView(arrayBuffer);
-      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer), bytes = new Uint8Array(arrayBuffer);
       let eocdOffset = -1;
       for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
         if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
       }
       if (eocdOffset === -1) throw new Error('Geçersiz .xlsx (ZIP) dosyası.');
-
-      const cdSize = view.getUint32(eocdOffset + 12, true);
-      const cdOffset = view.getUint32(eocdOffset + 16, true);
-      const decoder = new TextDecoder('utf-8');
-      const entries = {};
-
+      const cdSize = view.getUint32(eocdOffset + 12, true), cdOffset = view.getUint32(eocdOffset + 16, true);
+      const decoder = new TextDecoder('utf-8'), entries = {};
       let pos = cdOffset;
       while (pos < cdOffset + cdSize) {
         if (view.getUint32(pos, true) !== 0x02014b50) break;
-        const method = view.getUint16(pos + 10, true);
-        const compSize = view.getUint32(pos + 20, true);
-        const nameLen = view.getUint16(pos + 28, true);
-        const extraLen = view.getUint16(pos + 30, true);
-        const commentLen = view.getUint16(pos + 32, true);
-        const localOffset = view.getUint32(pos + 42, true);
+        const method = view.getUint16(pos + 10, true), compSize = view.getUint32(pos + 20, true);
+        const nameLen = view.getUint16(pos + 28, true), extraLen = view.getUint16(pos + 30, true);
+        const commentLen = view.getUint16(pos + 32, true), localOffset = view.getUint32(pos + 42, true);
         const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
         pos += 46 + nameLen + extraLen + commentLen;
-
         if (name === 'xl/sharedStrings.xml' || name === 'xl/worksheets/sheet1.xml' || name === 'xl/worksheets/sheet2.xml') {
-          const lNameLen = view.getUint16(localOffset + 26, true);
-          const lExtraLen = view.getUint16(localOffset + 28, true);
+          const lNameLen = view.getUint16(localOffset + 26, true), lExtraLen = view.getUint16(localOffset + 28, true);
           const dataStart = localOffset + 30 + lNameLen + lExtraLen;
           const slice = bytes.subarray(dataStart, dataStart + compSize);
           entries[name] = method === 0 ? decoder.decode(slice) : await inflateRawBytes(slice);
@@ -898,31 +903,22 @@
       }
       return entries;
     }
-
     function parseSharedStrings(xml) {
       if (!xml) return [];
-      const arr = [];
-      const siRe = /<si[^>]*>([\s\S]*?)<\/si>/g;
-      const tRe = /<t[^>]*>([\s\S]*?)<\/t>/g;
+      const arr = [], siRe = /<si[^>]*>([\s\S]*?)<\/si>/g, tRe = /<t[^>]*>([\s\S]*?)<\/t>/g;
       let m;
       while ((m = siRe.exec(xml)) !== null) {
-        let txt = '', tm;
-        tRe.lastIndex = 0;
+        let txt = '', tm; tRe.lastIndex = 0;
         while ((tm = tRe.exec(m[1])) !== null) txt += tm[1];
         arr.push(decodeXmlEntities(txt));
       }
       return arr;
     }
-
     function parseSheetRows(xml, sharedStrings) {
-      const rows = [];
-      const rowRe = /<row[^>]*>([\s\S]*?)<\/row>/g;
-      const cellRe = /<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+      const rows = [], rowRe = /<row[^>]*>([\s\S]*?)<\/row>/g, cellRe = /<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
       let rm;
       while ((rm = rowRe.exec(xml)) !== null) {
-        const rowArr = [];
-        let cm;
-        cellRe.lastIndex = 0;
+        const rowArr = []; let cm; cellRe.lastIndex = 0;
         while ((cm = cellRe.exec(rm[1])) !== null) {
           const attrs = cm[1], body = cm[2] || '';
           const refM = /r="([A-Z]+\d+)"/i.exec(attrs);
@@ -930,34 +926,25 @@
           const typeM = /t="([^"]+)"/.exec(attrs);
           const cType = typeM ? typeM[1] : '';
           let val = '';
-          if (cType === 's') {
-            const vm = /<v[^>]*>([\s\S]*?)<\/v>/.exec(body);
-            if (vm) val = sharedStrings[parseInt(vm[1], 10)] || '';
-          } else if (cType === 'inlineStr') {
-            const tm = /<t[^>]*>([\s\S]*?)<\/t>/.exec(body);
-            if (tm) val = decodeXmlEntities(tm[1]);
-          } else {
-            const vm = /<v[^>]*>([\s\S]*?)<\/v>/.exec(body);
-            if (vm) val = decodeXmlEntities(vm[1]);
-          }
+          if (cType === 's') { const vm = /<v[^>]*>([\s\S]*?)<\/v>/.exec(body); if (vm) val = sharedStrings[parseInt(vm[1], 10)] || ''; }
+          else if (cType === 'inlineStr') { const tm = /<t[^>]*>([\s\S]*?)<\/t>/.exec(body); if (tm) val = decodeXmlEntities(tm[1]); }
+          else { const vm = /<v[^>]*>([\s\S]*?)<\/v>/.exec(body); if (vm) val = decodeXmlEntities(vm[1]); }
           rowArr[colIdx] = val;
         }
         if (rowArr.length > 0) rows.push(rowArr);
       }
       return rows;
     }
-
     function parseCsvRows(text) {
       const clean = text.replace(/^\uFEFF/, '');
       const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
       if (lines.length === 0) return [];
       const delim = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
       return lines.map(line => {
-        const res = [];
-        let cur = '', inQ = false;
+        const res = []; let cur = '', inQ = false;
         for (let i = 0; i < line.length; i++) {
           const ch = line[i];
-          if (ch === '"') { inQ = !inQ; }
+          if (ch === '"') inQ = !inQ;
           else if (ch === delim && !inQ) { res.push(cur.trim()); cur = ''; }
           else cur += ch;
         }
@@ -965,18 +952,15 @@
         return res;
       });
     }
-
     function rowsToDrugMap(allRowSets) {
-      const newMap = {};
-      let rCount = 0, yCount = 0, gCount = 0;
+      const newMap = {}; let rCount = 0, yCount = 0, gCount = 0;
       for (const rows of allRowSets) {
         let headerIdx = -1, bcCol = -1, nameCol = -1, subCol = -1;
         for (let i = 0; i < Math.min(15, rows.length); i++) {
           const normRow = (rows[i] || []).map(c => normalizeTrAscii(c || ''));
           const bIdx = normRow.findIndex(c => c.includes('barkod'));
           if (bIdx !== -1) {
-            headerIdx = i;
-            bcCol = bIdx;
+            headerIdx = i; bcCol = bIdx;
             nameCol = normRow.findIndex(c => (c.includes('urun') || c.includes('ilac')) && c.includes('ad'));
             if (nameCol === -1) nameCol = bcCol + 1;
             subCol = normRow.findIndex(c => c.includes('etkin') || c.includes('etken'));
@@ -984,15 +968,10 @@
           }
         }
         if (headerIdx === -1) continue;
-
         for (let i = headerIdx + 1; i < rows.length; i++) {
-          const r = rows[i];
-          if (!r) continue;
+          const r = rows[i]; if (!r) continue;
           let rawBc = String(r[bcCol] || '').trim();
-          if (/e\+/i.test(rawBc)) {
-            const num = Number(rawBc);
-            if (!isNaN(num)) rawBc = num.toFixed(0);
-          }
+          if (/e\+/i.test(rawBc)) { const num = Number(rawBc); if (!isNaN(num)) rawBc = num.toFixed(0); }
           const bc = rawBc.replace(/[^0-9]/g, '');
           if (bc.length < 8) continue;
           const name = String(r[nameCol] || '').replace(/\s+/g, ' ').trim();
@@ -1002,7 +981,7 @@
             const rc = classifyDrugJS(sub, name);
             newMap[bc] = [name, sub, rc];
             if (rc === 'r') rCount++;
-            else if (rc === 'y') yCount++;
+            else if (rc === 'y' || rc === 'yp') yCount++;
             else gCount++;
           }
         }
@@ -1011,83 +990,57 @@
     }
 
     document.getElementById('excelFileInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+      const file = e.target.files[0]; if (!file) return;
       const log = document.getElementById('updateLog');
-      log.style.display = 'block';
-      log.style.color = '#7dd3fc';
+      log.style.display = 'block'; log.style.color = '#7dd3fc';
       log.textContent = `⏳ "${file.name}" okunuyor ve CPIC 2023 kurallarına göre sınıflandırılıyor...`;
-
       try {
         const rowSets = [];
         if (file.name.toLowerCase().endsWith('.csv')) {
-          const text = await file.text();
-          rowSets.push(parseCsvRows(text));
+          rowSets.push(parseCsvRows(await file.text()));
         } else {
-          if (typeof DecompressionStream === 'undefined') {
-            throw new Error('Bu tarayıcı .xlsx sıkıştırma açmayı desteklemiyor. Lütfen dosyayı CSV olarak kaydedip yükleyin.');
-          }
-          const buf = await file.arrayBuffer();
-          const xmls = await extractXlsxXmlFiles(buf);
+          if (typeof DecompressionStream === 'undefined') throw new Error('Bu tarayıcı .xlsx sıkıştırma açmayı desteklemiyor. Lütfen dosyayı CSV olarak kaydedip yükleyin.');
+          const xmls = await extractXlsxXmlFiles(await file.arrayBuffer());
           const shared = parseSharedStrings(xmls['xl/sharedStrings.xml']);
           if (xmls['xl/worksheets/sheet1.xml']) rowSets.push(parseSheetRows(xmls['xl/worksheets/sheet1.xml'], shared));
           if (xmls['xl/worksheets/sheet2.xml']) rowSets.push(parseSheetRows(xmls['xl/worksheets/sheet2.xml'], shared));
         }
-
         const { newMap, rCount, yCount, gCount } = rowsToDrugMap(rowSets);
         const total = Object.keys(newMap).length;
-        if (total === 0) {
-          throw new Error('Dosyada geçerli "BARKOD" ve "ÜRÜN ADI" sütunu bulunamadı. Lütfen örnek Excel şablonunu kontrol edin.');
-        }
-
+        if (total === 0) throw new Error('Dosyada geçerli "BARKOD" ve "ÜRÜN ADI" sütunu bulunamadı.');
         const dateStr = new Date().toLocaleDateString('tr-TR');
         const meta = { source: `${file.name} (${dateStr})` };
         await idbSet('custom_drug_map', newMap);
         await idbSet('custom_drug_meta', meta);
-        ACTIVE_DRUG_MAP = newMap;
-        ACTIVE_DB_META = meta;
+        ACTIVE_DRUG_MAP = newMap; ACTIVE_DB_META = meta;
         refreshDbStats();
-
         log.style.color = '#4ade80';
         log.innerHTML = `✅ <strong>Güncelleme Başarılı!</strong><br/>Toplam <strong>${total.toLocaleString('tr-TR')}</strong> ilaç cihaz hafızasına kaydedildi.<br/>🔴 Kırmızı: ${rCount} &nbsp;|&nbsp; 🟡 Sarı: ${yCount} &nbsp;|&nbsp; 🟢 Yeşil: ${gCount}`;
       } catch (err) {
-        log.style.color = '#f87171';
-        log.textContent = '❌ Hata: ' + err.message;
+        log.style.color = '#f87171'; log.textContent = '❌ Hata: ' + err.message;
       }
       e.target.value = '';
     });
 
     function downloadTemplateXlsx() {
       try {
-        const binStr = atob(TEMPLATE_XLSX_B64);
-        const len = binStr.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+        const binStr = atob(TEMPLATE_XLSX_B64), bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
         const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'G6PD_Ornek_Ilac_Sablonu.xlsx';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = 'G6PD_Ornek_Ilac_Sablonu.xlsx';
+        document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
-      } catch (e) {
-        window.open('./ornek_ilac_sablonu.xlsx', '_blank');
-      }
+      } catch (e) { window.open('./ornek_ilac_sablonu.xlsx', '_blank'); }
     }
 
     async function resetToDefaultDb() {
-      try {
-        await idbDel('custom_drug_map');
-        await idbDel('custom_drug_meta');
-      } catch (e) {}
+      try { await idbDel('custom_drug_map'); await idbDel('custom_drug_meta'); } catch (e) {}
       ACTIVE_DRUG_MAP = DEFAULT_DRUG_MAP;
       ACTIVE_DB_META = { source: "TİTCK 04.12.2026 (Yerleşik)" };
       refreshDbStats();
       const log = document.getElementById('updateLog');
-      log.style.display = 'block';
-      log.style.color = '#bae6fd';
+      log.style.display = 'block'; log.style.color = '#bae6fd';
       log.textContent = '↺ Varsayılan yerleşik TİTCK 04.12.2026 listesine dönüldü.';
     }
 
@@ -1101,7 +1054,6 @@
       if (tab !== 'scanner') stopCamera();
     }
 
-    // Immediate render of built-in DB, then check IndexedDB for user overrides
     refreshDbStats();
     (async function loadSavedDb() {
       try {
