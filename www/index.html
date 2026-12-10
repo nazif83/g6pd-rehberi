@@ -55,7 +55,7 @@
     video#camera { width: 100%; height: 100%; object-fit: cover; display: none; }
     .scan-overlay { position: absolute; inset: 0; pointer-events: none; display: none; align-items: center; justify-content: center; }
     .scan-frame {
-      width: 78%; height: 52%; border: 3px solid var(--primary); border-radius: 14px;
+      width: 72%; height: 58%; border: 3px solid var(--primary); border-radius: 14px;
       box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.45); position: relative;
     }
     .scan-line {
@@ -64,12 +64,13 @@
     }
     @keyframes scanMove { 0%, 100% { top: 12%; } 50% { top: 86%; } }
     .camera-placeholder { text-align: center; padding: 20px; color: var(--muted); font-size: 13px; line-height: 1.5; }
-    .btn-row { display: flex; gap: 10px; margin-top: 12px; }
-    .btn { flex: 1; padding: 12px 14px; border-radius: 12px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; text-align: center; }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    .btn { flex: 1; padding: 12px 12px; border-radius: 12px; border: none; font-size: 13.5px; font-weight: 700; cursor: pointer; text-align: center; }
     .btn-primary { background: var(--primary); color: #0f172a; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-secondary { background: #334155; color: #f8fafc; }
     .btn-success { background: var(--safe); color: #fff; }
+    .btn-warn { background: #f59e0b; color: #0f172a; }
     .status-text { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center; }
     .search-input {
       width: 100%; padding: 12px 14px; border-radius: 12px;
@@ -157,7 +158,7 @@
     #alertModal.notfound { background: #1e293b; color: #f8fafc; border: 8px solid #f97316; }
     .alert-icon { font-size: 58px; margin-bottom: 10px; }
     .alert-level { font-size: 22px; font-weight: 900; letter-spacing: 0.4px; margin-bottom: 10px; }
-    .alert-drug { font-size: 17px; font-weight: 700; opacity: 0.95; margin-bottom: 14px; max-width: 440px; }
+    .alert-drug { font-size: 17px; font-weight: 700; opacity: 0.95; margin-bottom: 14px; max-width: 440px; word-break: break-word; }
     .alert-substance-box {
       background: rgba(0, 0, 0, 0.25); padding: 14px 18px; border-radius: 16px;
       width: 100%; max-width: 420px; margin-bottom: 14px;
@@ -193,26 +194,28 @@
     <!-- TAB 1: SCANNER -->
     <section id="tab-scanner">
       <div class="card">
-        <div class="card-title"><span>📷 İlaç Barkod / İTS Karekod Tara</span></div>
+        <div class="card-title"><span>📷 Barkod, İTS Karekod & QR Tara</span></div>
         <div class="scanner-box">
           <video id="camera" playsinline muted></video>
           <div id="scanOverlay" class="scan-overlay"><div class="scan-frame"><div class="scan-line"></div></div></div>
           <div id="cameraPlaceholder" class="camera-placeholder">
-            Arka kamerayı başlatmak için aşağıdaki butona dokunun.<br />Standart barkod ve Türkiye İTS karekod desteklenir.
+            Arka kamerayı başlatmak için aşağıdaki butona dokunun.<br />
+            Çizgi barkod, İTS karekod (DataMatrix) ve QR kod desteklenir.
           </div>
         </div>
         <div class="btn-row">
           <button id="startCamBtn" class="btn btn-primary">Kamerayı Başlat</button>
-          <button id="stopCamBtn" class="btn btn-danger hidden">Kamerayı Durdur</button>
+          <button id="torchBtn" class="btn btn-warn hidden">🔦 Fener</button>
+          <button id="stopCamBtn" class="btn btn-danger hidden">Durdur</button>
         </div>
         <div id="camStatus" class="status-text">Hazır (CPIC 2023 • İnternetsiz çalışır)</div>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>⚡ Hızlı Işık Testi (CPIC 2023)</span></div>
+        <div class="card-title"><span>⚡ Hızlı Işık & Karekod Testi</span></div>
         <div class="quick-grid">
           <button class="quick-btn red" onclick="evaluateByBarcode('8699680340029')">🔴 Dapson (Kırmızı)</button>
-          <button class="quick-btn yellow" onclick="evaluateByBarcode('8699578013479')">🟡 Nitrofurantoin (Sarı)</button>
+          <button class="quick-btn yellow" onclick="evaluateByBarcode(']d2010869957801347921123456')">🟡 İTS Karekod (Sarı)</button>
           <button class="quick-btn green" onclick="evaluateByBarcode('8699717010109')">🟢 Parol (Yeşil)</button>
           <button class="quick-btn gray" onclick="evaluateByBarcode('9999999999999')">❓ Kayıtsız Barkod</button>
         </div>
@@ -320,7 +323,6 @@
     // Embedded Example Excel Template (Base64 .xlsx - 100% offline download)
     const TEMPLATE_XLSX_B64 = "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";
 
-    // Default built-in TİTCK map reference
     const DEFAULT_DRUG_MAP = window.DRUG_MAP || {};
     let ACTIVE_DRUG_MAP = DEFAULT_DRUG_MAP;
     let ACTIVE_DB_META = { source: "TİTCK 04.12.2026 (Yerleşik)" };
@@ -347,7 +349,7 @@
     // --- IndexedDB Persistence for Manual Excel Updates ---
     function openIDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('g6pd_db_v4', 1);
+        const req = indexedDB.open('g6pd_db_v5', 1);
         req.onupgradeneeded = () => req.result.createObjectStore('kv');
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -382,7 +384,7 @@
     }
 
     function refreshDbStats() {
-      const entries = Object.values(ACTIVE_DRUG_MAP);
+      const entries = Object.values(ACTIVE_DRUG_MAP || {});
       let r = 0, y = 0, g = 0;
       for (let i = 0; i < entries.length; i++) {
         const c = entries[i][2];
@@ -399,18 +401,6 @@
       renderDrugSearch(document.getElementById('drugSearch').value || '');
     }
 
-    (async function loadSavedDb() {
-      try {
-        const savedMap = await idbGet('custom_drug_map');
-        const savedMeta = await idbGet('custom_drug_meta');
-        if (savedMap && Object.keys(savedMap).length > 0) {
-          ACTIVE_DRUG_MAP = savedMap;
-          ACTIVE_DB_META = savedMeta || { source: "Kullanıcı Excel Listesi" };
-        }
-      } catch (e) {}
-      refreshDbStats();
-    })();
-
     function getDrugByBarcode(bc) {
       const item = ACTIVE_DRUG_MAP[bc];
       if (!item) return null;
@@ -420,7 +410,6 @@
 
     // --- 2026 Updated Food, Plants, Cosmetics & Chemicals Library ---
     const LIBRARY_DB = [
-      // GIDA & BİTKİ - KIRMIZI
       {
         cat: "food", risk: "red",
         name: "Bakla (Taze, Kuru, Un & Protein)",
@@ -442,7 +431,6 @@
         desc: "Geleneksel Asya bitkisel karışımlarında bulunan berberin türevleri yüksek risk taşır; kaçınılmalıdır.",
         svg: `<svg width="58" height="58" viewBox="0 0 64 64"><path d="M18 46 C18 22, 46 16, 46 16 C46 16, 46 46, 18 46 Z" fill="#ca8a04" stroke="#713f12" stroke-width="3"/><path d="M18 46 L42 22" stroke="#fef08a" stroke-width="2.5"/></svg>`
       },
-      // GIDA & BİTKİ - SARI
       {
         cat: "food", risk: "yellow",
         name: "Yapay Gıda Boyaları",
@@ -478,7 +466,6 @@
         desc: "Katkı maddeleri, mentol ve oksidan bileşenler açısından etiket kontrolü önerilir.",
         svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="18" fill="#10b981" fill-opacity="0.25" stroke="#10b981" stroke-width="3"/><path d="M22 36 Q32 18 42 36" fill="none" stroke="#6ee7b7" stroke-width="3"/></svg>`
       },
-      // GIDA & BİTKİ - YEŞİL
       {
         cat: "food", risk: "green",
         name: "İşlenmemiş Temel Besinler",
@@ -486,7 +473,6 @@
         desc: "G6PD eksikliğinde güvenle tüketilebilen, işlenmemiş sağlıklı temel gıda grubudur.",
         svg: `<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="#16a34a" fill-opacity="0.25" stroke="#22c55e" stroke-width="3"/><path d="M22 33 L29 40 L43 24" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/></svg>`
       },
-      // KOZMETİK & EV KİMYASALLARI - KIRMIZI
       {
         cat: "chem", risk: "red",
         name: "Naftalin (Naphthalene)",
@@ -508,7 +494,6 @@
         desc: "Ağır kimyasal temizleyicilerdeki bu bileşikler yüksek oksidan etkiye sahiptir; kaçınılmalıdır.",
         svg: `<svg width="58" height="58" viewBox="0 0 64 64"><polygon points="32,12 52,48 12,48" fill="#dc2626" fill-opacity="0.3" stroke="#ef4444" stroke-width="3"/><text x="32" y="43" text-anchor="middle" fill="#fca5a5" font-size="22" font-weight="900">!</text></svg>`
       },
-      // KOZMETİK & EV KİMYASALLARI - SARI
       {
         cat: "chem", risk: "yellow",
         name: "Kafur (Camphor) & Mentol",
@@ -532,7 +517,7 @@
       }
     ];
 
-    let soundEnabled = true, stream = null, scanTimer = null;
+    let soundEnabled = true, stream = null, scanTimer = null, torchOn = false;
     let currentCatFilter = 'all', currentRiskFilter = 'all';
 
     document.getElementById('soundToggle').addEventListener('click', (e) => {
@@ -553,11 +538,51 @@
       } catch (e) {}
     }
 
-    function normalizeBarcode(raw) {
-      const digits = String(raw).replace(/[^0-9]/g, '');
-      if (digits.startsWith('010869') && digits.length >= 16) return digits.substring(3, 16);
-      if (digits.startsWith('01') && digits.length >= 16) return digits.substring(2, 16).replace(/^0/, '');
-      return digits;
+    // --- Smart Multi-Format Parser for EAN-13, İTS GS1 DataMatrix & QR Codes ---
+    function extractBarcodeCandidates(raw) {
+      const str = String(raw || '').trim();
+      const candidates = [];
+      const add = (c) => {
+        if (c && c.length >= 8 && !candidates.includes(c)) candidates.push(c);
+      };
+
+      // Clean GS1 Symbology Identifiers (]d2, ]Q3, ]C1, ]E0) and control chars (FNC1 \x1d)
+      const cleaned = str.replace(/^\][a-zA-Z][0-9]/, '').replace(/[\x00-\x1f]/g, ' ').trim();
+
+      // 1. GS1 Digital Link URL (e.g. https://.../01/08699717010109/21/...)
+      const urlGtin = cleaned.match(/\/01\/(\d{13,14})/) || cleaned.match(/[?&]01=(\d{13,14})/);
+      if (urlGtin) {
+        add(urlGtin[1].replace(/^0/, ''));
+        add(urlGtin[1]);
+      }
+
+      // 2. GS1 AI (01) with or without parentheses: (01)08699... or 0108699... or 010868...
+      const gs1Match = cleaned.match(/^(?:\(01\)|01)(\d{14})/);
+      if (gs1Match) {
+        add(gs1Match[1].replace(/^0/, ''));
+        add(gs1Match[1]);
+      }
+
+      // 3. Anywhere inside string: Turkish 13-digit drug barcode starting with 868 or 869
+      const trMatches = cleaned.match(/86[89]\d{10}/g);
+      if (trMatches) {
+        for (const m of trMatches) add(m);
+      }
+
+      // 4. Plain digits fallback (standard EAN-13 / EAN-8 / UPC)
+      const digitsOnly = cleaned.replace(/[^0-9]/g, '');
+      if (digitsOnly.length >= 8 && digitsOnly.length <= 14) {
+        add(digitsOnly);
+        if (digitsOnly.length === 14 && digitsOnly.startsWith('0')) {
+          add(digitsOnly.substring(1));
+        }
+      } else if (digitsOnly.startsWith('01') && digitsOnly.length >= 16) {
+        const g14 = digitsOnly.substring(2, 16);
+        add(g14.replace(/^0/, ''));
+        add(g14);
+      }
+
+      return { candidates, isUrl: /^https?:\/\//i.test(str), raw: str };
     }
 
     function showAlert(drug) {
@@ -592,59 +617,132 @@
     function closeAlert() { document.getElementById('alertModal').style.display = 'none'; }
 
     function evaluateByBarcode(rawCode) {
-      const code = normalizeBarcode(rawCode);
-      const found = getDrugByBarcode(code);
-      if (found) {
-        showAlert(found);
-      } else {
-        showAlert({
-          name: "Okunan Barkod: " + (code || "Geçersiz"),
-          substance: "İlaç Kaydı Bulunamadı",
-          risk: "notfound",
-          note: "Bu barkod mevcut veritabanında kayıtlı değil. Kutudaki etken madde adını arama kutusundan sorgulayabilir veya 'Güncelle' sekmesinden güncel Excel listesi yükleyebilirsiniz."
-        });
+      const { candidates, isUrl, raw } = extractBarcodeCandidates(rawCode);
+      for (const code of candidates) {
+        const found = getDrugByBarcode(code);
+        if (found) {
+          showAlert(found);
+          return;
+        }
       }
+
+      if (isUrl && candidates.length === 0) {
+        showAlert({
+          name: "QR Bağlantı: " + raw.slice(0, 60),
+          substance: "İlaç Barkodu İçermeyen QR Kod",
+          risk: "notfound",
+          note: "Okuttuğunuz QR kod yalnızca bir web sitesi bağlantısı (ör. prospektüs/firma linki) içeriyor. Lütfen ilaç kutusundaki İTS karekodunu veya çizgi barkodu okutun."
+        });
+        return;
+      }
+
+      const displayCode = candidates[0] || raw.slice(0, 40) || "Geçersiz";
+      showAlert({
+        name: "Okunan Kod: " + displayCode,
+        substance: "İlaç Kaydı Bulunamadı",
+        risk: "notfound",
+        note: "Bu barkod/karekod mevcut veritabanında kayıtlı değil. Kutudaki etken madde adını arama kutusundan sorgulayabilir veya 'Güncelle' sekmesinden güncel Excel listesi yükleyebilirsiniz."
+      });
     }
 
-    // --- Camera & Native Offline BarcodeDetector ---
+    // --- Camera & Native Offline BarcodeDetector (HD + Autofocus + Torch + QR/DataMatrix) ---
     const videoEl = document.getElementById('camera'), startBtn = document.getElementById('startCamBtn'),
-          stopBtn = document.getElementById('stopCamBtn'), camStatus = document.getElementById('camStatus'),
-          scanOverlay = document.getElementById('scanOverlay'), placeholder = document.getElementById('cameraPlaceholder');
+          stopBtn = document.getElementById('stopCamBtn'), torchBtn = document.getElementById('torchBtn'),
+          camStatus = document.getElementById('camStatus'), scanOverlay = document.getElementById('scanOverlay'),
+          placeholder = document.getElementById('cameraPlaceholder');
 
     async function startCamera() {
       try {
         camStatus.textContent = 'Kamera açılıyor...';
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-        videoEl.srcObject = stream; await videoEl.play();
-        videoEl.style.display = 'block'; scanOverlay.style.display = 'flex'; placeholder.style.display = 'none';
-        startBtn.classList.add('hidden'); stopBtn.classList.remove('hidden');
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        videoEl.srcObject = stream;
+        await videoEl.play();
+        videoEl.style.display = 'block';
+        scanOverlay.style.display = 'flex';
+        placeholder.style.display = 'none';
+        startBtn.classList.add('hidden');
+        stopBtn.classList.remove('hidden');
+
+        // Enable continuous autofocus and check torch support
+        const track = stream.getVideoTracks()[0];
+        if (track && typeof track.getCapabilities === 'function') {
+          const caps = track.getCapabilities();
+          if (caps.focusMode && caps.focusMode.includes('continuous')) {
+            track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+          }
+          if (caps.torch) {
+            torchOn = false;
+            torchBtn.textContent = '🔦 Fener';
+            torchBtn.classList.remove('hidden');
+          }
+        }
+
         if ('BarcodeDetector' in window) {
-          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'data_matrix', 'qr_code', 'code_128', 'upc_a'] });
-          camStatus.textContent = 'Barkodu veya İTS karekodu çerçeveye tutun...';
+          const desired = ['data_matrix', 'qr_code', 'ean_13', 'ean_8', 'code_128', 'upc_a', 'upc_e', 'aztec'];
+          let formats = desired;
+          if (typeof BarcodeDetector.getSupportedFormats === 'function') {
+            try {
+              const supported = await BarcodeDetector.getSupportedFormats();
+              const valid = desired.filter(f => supported.includes(f));
+              if (valid.length > 0) formats = valid;
+            } catch (e) {}
+          }
+          const detector = new BarcodeDetector({ formats });
+          camStatus.textContent = 'Barkod, İTS karekod veya QR kodu çerçeveye tutun...';
           scanTimer = setInterval(async () => {
             if (videoEl.readyState === videoEl.HAVE_ENOUGH_DATA) {
               try {
                 const barcodes = await detector.detect(videoEl);
-                if (barcodes.length > 0) { stopCamera(); evaluateByBarcode(barcodes[0].rawValue); }
+                if (barcodes.length > 0) {
+                  stopCamera();
+                  evaluateByBarcode(barcodes[0].rawValue);
+                }
               } catch (e) {}
             }
-          }, 300);
+          }, 250);
         } else {
-          camStatus.textContent = 'Kamera açık ancak bu tarayıcı yerleşik barkod okuyucuyu desteklemiyor.';
+          camStatus.textContent = 'Kamera açık ancak bu cihazda yerleşik barkod/QR okuyucu desteklenmiyor.';
         }
       } catch (err) {
         camStatus.textContent = 'Kamera açılamadı: Kamera izni verildiğinden emin olun.';
       }
     }
 
+    async function toggleTorch() {
+      if (!stream) return;
+      const track = stream.getVideoTracks()[0];
+      if (!track) return;
+      try {
+        torchOn = !torchOn;
+        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+        torchBtn.textContent = torchOn ? '🔦 Kapat' : '🔦 Fener';
+      } catch (e) {
+        torchOn = false;
+      }
+    }
+
     function stopCamera() {
       if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
       if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-      videoEl.style.display = 'none'; scanOverlay.style.display = 'none'; placeholder.style.display = 'block';
-      startBtn.classList.remove('hidden'); stopBtn.classList.add('hidden'); camStatus.textContent = 'Kamera durduruldu.';
+      torchOn = false;
+      videoEl.style.display = 'none';
+      scanOverlay.style.display = 'none';
+      placeholder.style.display = 'block';
+      startBtn.classList.remove('hidden');
+      stopBtn.classList.add('hidden');
+      torchBtn.classList.add('hidden');
+      camStatus.textContent = 'Kamera durduruldu.';
     }
     startBtn.addEventListener('click', startCamera);
     stopBtn.addEventListener('click', stopCamera);
+    torchBtn.addEventListener('click', toggleTorch);
 
     // --- Drug Search ---
     const drugSearch = document.getElementById('drugSearch'), drugResults = document.getElementById('drugResults');
@@ -724,9 +822,9 @@
         .toLowerCase();
     }
 
-    const JS_RED_RE = /dapson|dapsone|rasburikaz|rasburicase|peglotikaz|pegloticase|primakin|primaquine|tafenokin|tafenoquine|metilen mavisi|methylene blue|metiltiyoninyum|methylthioninium|toluidin|toluidine|nalidiksik|nalidixic|menadion|menadione|vitamin k3|k3 vitamini/;
-    const JS_ASA_RE = /asetilsalisilik|acetylsalicylic|asetil salisilik/;
-    const JS_YELLOW_RE = /nitrofurantoin|furazolidon|nitrofural|nitrofurazon|nifuroksazid|sulfametoksazol|sulfamethoxazole|kotrimoksazol|cotrimoxazole|sulfadiazin|sulfadiazine|sulfasalazin|sulfasalazine|sulfasetamid|sulfacetamide|sulfafurazol|sulfisoxazole|sulfadoksin|sulfadoxine|sulfanilamid|sulfapiridin|sulfamethizole|fenazopiridin|phenazopyridine|kloramfenikol|chloramphenicol|klorokin|chloroquine|hidroksiklorokin|hydroxychloroquine|siprofloksasin|ciprofloxacin|moksifloksasin|moxifloxacin|ofloksasin|ofloxacin|norfloksasin|norfloxacin|levofloksasin|levofloxacin|pefloksasin|askorbik asit|ascorbic acid|c vitamini|vitamin c|kinin|quinine|kinidin|quinidine|metamizol|dipiron|dipyrone|mentol|menthol|kafur|camphor|salisilik asit|salicylic acid|glibenklamid|glibenclamide|glyburide|glimepirid|glipizid|gliklazid|izoniazid|isoniazid|probenesid|probenecid|levodopa|metildopa|methyldopa|kolsisin|colchicine|doksorubisin|doxorubicin|prilokain|prilocaine|benzokain|benzocaine/;
+    const JS_RED_RE = /\bdapson\b|\bdapsone\b|\brasburikaz|\brasburicase|\bpeglotikaz|\bpegloticase|\bprimakin|\bprimaquine|\btafenokin|\btafenoquine|\bmetilen mavisi|\bmethylene blue|\bmetiltiyoninyum|\bmethylthioninium|\btoluidin|\btoluidine|\bnalidiksik|\bnalidixic|\bmenadion|\bmenadione|\bvitamin k3\b|\bk3 vitamini\b/;
+    const JS_ASA_RE = /\basetilsalisilik|\bacetylsalicylic|\basetil salisilik/;
+    const JS_YELLOW_RE = /\bnitrofurantoin|\bfurazolidon|\bnitrofural|\bnitrofurazon|\bnifuroksazid|\bsulfametoksazol|\bsulfamethoxazole|\bkotrimoksazol|\bcotrimoxazole|\bsulfadiazin|\bsulfadiazine|\bsulfasalazin|\bsulfasalazine|\bsulfasetamid|\bsulfacetamide|\bsulfafurazol|\bsulfisoxazole|\bsulfadoksin|\bsulfadoxine|\bsulfanilamid|\bsulfapiridin|\bsulfamethizole|\bfenazopiridin|\bphenazopyridine|\bkloramfenikol|\bchloramphenicol|\bklorokin|\bchloroquine|\bhidroksiklorokin|\bhydroxychloroquine|\bsiprofloksasin|\bciprofloxacin|\bmoksifloksasin|\bmoxifloxacin|\bofloksasin|\bofloxacin|\bnorfloksasin|\bnorfloxacin|\blevofloksasin|\blevofloxacin|\bpefloksasin|\baskorbik asit|\bascorbic acid|\bc vitamini\b|\bvitamin c\b|\bkinin\b|\bquinine\b|\bkinidin\b|\bquinidine\b|\bmetamizol|\bdipiron|\bdipyrone|\bmentol\b|\bmenthol\b|\bkafur\b|\bcamphor\b|\bsalisilik asit|\bsalicylic acid|\bglibenklamid|\bglibenclamide|\bglyburide|\bglimepirid|\bglipizid|\bgliklazid|\bizoniazid|\bisoniazid|\bprobenesid|\bprobenecid|\blevodopa|\bmetildopa|\bmethyldopa|\bkolsisin|\bcolchicine|\bdoksorubisin|\bdoxorubicin|\bprilokain|\bprilocaine|\bbenzokain|\bbenzocaine/;
 
     function classifyDrugJS(substance, drugName) {
       const nSub = normalizeTrAscii(substance);
@@ -734,7 +832,7 @@
       const target = (nSub && nSub !== 'belirtilmemis') ? nSub : nName;
       if (JS_RED_RE.test(target)) return 'r';
       if (JS_ASA_RE.test(target)) {
-        const matches = [...nName.matchAll(/(\d+(?:[.,]\d+)?)\s*mg/g)].map(m => parseFloat(m[1].replace(',', '.')));
+        const matches = [...nName.matchAll(/(\d+(?:[.,]\d+)?)\s*mg\b/g)].map(m => parseFloat(m[1].replace(',', '.')));
         if (matches.length > 0 && Math.max(...matches) <= 300) return 'gl';
         return 'y';
       }
@@ -767,7 +865,6 @@
     async function extractXlsxXmlFiles(arrayBuffer) {
       const view = new DataView(arrayBuffer);
       const bytes = new Uint8Array(arrayBuffer);
-      // Find End of Central Directory (0x06054b50)
       let eocdOffset = -1;
       for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
         if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
@@ -851,9 +948,8 @@
     }
 
     function parseCsvRows(text) {
-      const clean = text.replace(/^﻿/, '');
-      const lines = clean.split(/?
-/).filter(l => l.trim().length > 0);
+      const clean = text.replace(/^\uFEFF/, '');
+      const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
       if (lines.length === 0) return [];
       const delim = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
       return lines.map(line => {
@@ -893,7 +989,6 @@
           const r = rows[i];
           if (!r) continue;
           let rawBc = String(r[bcCol] || '').trim();
-          // Fix scientific notation if user's Excel formatted barcode as number
           if (/e\+/i.test(rawBc)) {
             const num = Number(rawBc);
             if (!isNaN(num)) rawBc = num.toFixed(0);
@@ -996,7 +1091,6 @@
       log.textContent = '↺ Varsayılan yerleşik TİTCK 04.12.2026 listesine dönüldü.';
     }
 
-    // --- Navigation Tabs ---
     function switchTab(tab) {
       document.getElementById('tab-scanner').classList.toggle('hidden', tab !== 'scanner');
       document.getElementById('tab-library').classList.toggle('hidden', tab !== 'library');
@@ -1006,6 +1100,20 @@
       document.getElementById('navUpdate').classList.toggle('active', tab === 'update');
       if (tab !== 'scanner') stopCamera();
     }
+
+    // Immediate render of built-in DB, then check IndexedDB for user overrides
+    refreshDbStats();
+    (async function loadSavedDb() {
+      try {
+        const savedMap = await idbGet('custom_drug_map');
+        const savedMeta = await idbGet('custom_drug_meta');
+        if (savedMap && Object.keys(savedMap).length > 0) {
+          ACTIVE_DRUG_MAP = savedMap;
+          ACTIVE_DB_META = savedMeta || { source: "Kullanıcı Excel Listesi" };
+          refreshDbStats();
+        }
+      } catch (e) {}
+    })();
   </script>
 </body>
 </html>
