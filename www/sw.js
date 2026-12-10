@@ -1,8 +1,9 @@
-const CACHE_NAME = 'g6pd-offline-v3';
+const CACHE_NAME = 'g6pd-offline-v4';
 const ASSETS = [
   './',
   './index.html',
   './drugs_db.js',
+  './ornek_ilac_sablonu.xlsx',
   './manifest.json',
   './icon.svg'
 ];
