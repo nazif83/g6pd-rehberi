@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="G6PD Rehber" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <title>G6PD İlaç & Besin Rehberi (Offline)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -207,7 +211,7 @@
       <div class="card">
         <div class="card-title"><span>📷 Barkod, İTS Karekod & QR Tara</span></div>
         <div class="scanner-box" id="scannerBox" onclick="triggerRefocus()">
-          <video id="camera" playsinline muted></video>
+          <video id="camera" playsinline webkit-playsinline autoplay muted></video>
           <div id="scanOverlay" class="scan-overlay">
             <div class="scan-frame"><div class="scan-line"></div></div>
             <div class="focus-hint">Netleştirmek için ekrana dokunun (15–20 cm uzaktan tutun)</div>
@@ -342,6 +346,7 @@
     <button class="alert-close" onclick="closeAlert()">Kapat ve Devam Et</button>
   </div>
 
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="drugs_db.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
@@ -689,8 +694,30 @@
               } catch (e) {}
             }
           }, 220);
+        } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+          // iPhone / iOS Safari Offline Fallback (ZXing)
+          const zxingReader = new window.ZXing.BrowserMultiFormatReader();
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          camStatus.textContent = 'iPhone Tarayıcı Aktif (Barkod + QR + İTS Karekod). 15–20 cm uzaktan tutun.';
+          scanTimer = setInterval(() => {
+            if (videoEl.readyState === videoEl.HAVE_ENOUGH_DATA && videoEl.videoWidth > 0) {
+              try {
+                canvas.width = videoEl.videoWidth;
+                canvas.height = videoEl.videoHeight;
+                ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+                const lum = new window.ZXing.HTMLCanvasElementLuminanceSource(canvas);
+                const bin = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(lum));
+                const res = zxingReader.reader.decode(bin);
+                if (res && res.getText()) {
+                  stopCamera();
+                  evaluateByBarcode(res.getText());
+                }
+              } catch (e) {}
+            }
+          }, 300);
         } else {
-          camStatus.textContent = 'Bu cihazda canlı barkod/QR okuyucu desteklenmiyor. Aşağıdan ilaç adı arayabilirsiniz.';
+          camStatus.textContent = 'Canlı tarayıcı yüklenemedi. Aşağıdan ilaç adı arayabilir veya internet açıkken sayfayı 1 kez yenileyebilirsiniz.';
         }
       } catch (err) {
         camStatus.textContent = 'Kamera açılamadı: Kamera izni verildiğinden emin olun.';
@@ -737,18 +764,30 @@
       camStatus.textContent = '📸 Fotoğraftaki barkod / QR kod taranıyor...';
       try {
         const detInfo = await getDetector();
-        if (!detInfo) {
-          camStatus.textContent = 'Bu cihazda yerleşik barkod/QR çözücü desteklenmiyor.';
-          return;
-        }
-        const bitmap = await createImageBitmap(file);
-        const barcodes = await detInfo.detector.detect(bitmap);
-        bitmap.close();
-        if (barcodes.length > 0) {
-          camStatus.textContent = '✅ Kod okundu!';
-          evaluateByBarcode(barcodes[0].rawValue);
+        if (detInfo) {
+          const bitmap = await createImageBitmap(file);
+          const barcodes = await detInfo.detector.detect(bitmap);
+          bitmap.close();
+          if (barcodes.length > 0) {
+            camStatus.textContent = '✅ Kod okundu!';
+            evaluateByBarcode(barcodes[0].rawValue);
+          } else {
+            camStatus.textContent = '❌ Fotoğrafta barkod veya QR kod algılanamadı. Daha net ve yakın çekip tekrar deneyin.';
+          }
+        } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+          const reader = new window.ZXing.BrowserMultiFormatReader();
+          const url = URL.createObjectURL(file);
+          try {
+            const res = await reader.decodeFromImageUrl(url);
+            URL.revokeObjectURL(url);
+            camStatus.textContent = '✅ Kod okundu!';
+            evaluateByBarcode(res.getText());
+          } catch (err) {
+            URL.revokeObjectURL(url);
+            camStatus.textContent = '❌ Fotoğrafta barkod veya QR kod algılanamadı. Daha net ve yakın çekip tekrar deneyin.';
+          }
         } else {
-          camStatus.textContent = '❌ Fotoğrafta barkod veya QR kod algılanamadı. Daha net ve yakın çekip tekrar deneyin.';
+          camStatus.textContent = 'Bu cihazda barkod/QR çözücü yüklenemedi.';
         }
       } catch (err) {
         camStatus.textContent = '❌ Fotoğraf taranırken hata oluştu: ' + err.message;
