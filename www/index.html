@@ -186,6 +186,16 @@
       border-radius: 10px; background: rgba(0,0,0,0.22); margin-bottom: 20px;
     }
     .alert-close { padding: 14px 36px; border-radius: 14px; border: none; background: #0f172a; color: #ffffff; font-size: 16px; font-weight: 800; cursor: pointer; }
+    .update-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(135deg, #0284c7, #0369a1); border: 1px solid #38bdf8;
+      color: #fff; padding: 10px 12px; border-radius: 12px; margin-bottom: 12px;
+      font-size: 12.5px; font-weight: 700;
+    }
+    .update-banner button {
+      background: #fef08a; color: #0f172a; border: none; padding: 7px 12px;
+      border-radius: 9px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -202,8 +212,12 @@
   </header>
 
   <main>
-    <div class="disclaimer">
-      <strong>⚠️ Tıbbi Uyarı:</strong> Bu sonuç bilgilendirme amaçlıdır; tanı ve ilaç değişikliği için mutlaka hekiminize veya eczacınıza danışın. G6PD eksikliğinin şiddeti genetik varyanta (DSÖ Sınıf A/B/C) ve doza göre değişir; enfeksiyonlar (ateşli hastalıklar) tek başına en sık hemoliz tetikleyicisidir.
+    <div id="updateBanner" class="update-banner">
+      <span id="updateBannerText">🔔 Yeni ilaç listesi mevcut!</span>
+      <button id="applyRemoteBtn" onclick="applyRemoteUpdate()">Şimdi Güncelle</button>
+    </div>
+    <div class="disclaimer" style="padding:8px 11px;font-size:11px;">
+      <strong>⚠️ Tıbbi Uyarı:</strong> Bilgilendirme amaçlıdır; tanı ve ilaç değişikliği için mutlaka hekiminize veya eczacınıza danışın.
     </div>
 
     <!-- TAB 1: SCANNER -->
@@ -231,7 +245,7 @@
         <div class="btn-row">
           <button id="startCamBtn" class="btn btn-primary">📷 Kamerayı Başlat</button>
           <button id="torchBtn" class="btn btn-warn hidden">🔦 Fener</button>
-          <button id="switchCamBtn" class="btn btn-secondary hidden">🔄 Lens</button>
+          <button id="switchCamBtn" class="btn btn-secondary hidden">🔄 Kamerayı Değiştir</button>
           <button id="stopCamBtn" class="btn btn-danger hidden">Durdur</button>
         </div>
 
@@ -243,14 +257,12 @@
         <div id="camStatus" class="status-text">Hazır (CPIC 2023 • İnternetsiz çalışır)</div>
       </div>
 
-      <div class="card">
-        <div class="card-title"><span>⚡ Hızlı Işık & Karekod Testi</span></div>
-        <div class="quick-grid">
-          <button class="quick-btn red" onclick="evaluateByBarcode('8699680340029')">🔴 Dapson (Kırmızı)</button>
-          <button class="quick-btn yellow" onclick="evaluateByBarcode('8699717010109')">🟡 Parol (Sarı/Doz)</button>
-          <button class="quick-btn green" onclick="evaluateByBarcode('8699527093569')">🟢 Allerset (Yeşil)</button>
-          <button class="quick-btn gray" onclick="evaluateByBarcode('9999999999999')">❓ Kayıtsız Barkod</button>
+      <div class="card hidden" id="recentCard">
+        <div class="card-title">
+          <span>🕒 Son Sorgulananlar</span>
+          <button onclick="clearRecentDrugs()" style="background:none;border:none;color:var(--muted);font-size:11.5px;cursor:pointer;">Temizle</button>
         </div>
+        <div id="recentList" class="search-results" style="margin-top:4px;"></div>
       </div>
 
       <div class="card">
@@ -280,46 +292,107 @@
       <div id="foodGrid" class="food-grid"></div>
     </section>
 
-    <!-- TAB 3: MANUAL EXCEL UPDATE -->
+    <!-- TAB 3: UPDATE, INFO & HIDDEN ADMIN -->
     <section id="tab-update" class="hidden">
       <div class="card">
-        <div class="card-title"><span>📊 Mevcut İlaç Veritabanı</span></div>
-        <div id="dbSourceLabel" style="font-size:12.5px;color:#7dd3fc;margin-bottom:8px;">Kaynak: TİTCK 04.12.2026 (Yerleşik)</div>
+        <div class="card-title"><span>📊 İlaç Veritabanı & Güncelleme</span></div>
+        <div id="dbSourceLabel" style="font-size:12.5px;color:#7dd3fc;margin-bottom:4px;">Kaynak: TİTCK 18.12.2026 (Yerleşik)</div>
+        <div id="dbVersionLabel" style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Sürüm: 2026.12.18</div>
         <div class="stat-grid">
           <div class="stat-box"><div id="statRed" class="stat-num" style="color:#f87171;">0</div><div class="stat-lbl">🔴 Kırmızı</div></div>
           <div class="stat-box"><div id="statYellow" class="stat-num" style="color:#facc15;">0</div><div class="stat-lbl">🟡 Sarı</div></div>
           <div class="stat-box"><div id="statGreen" class="stat-num" style="color:#4ade80;">0</div><div class="stat-lbl">🟢 Yeşil</div></div>
         </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="checkRemoteUpdate(true)">🔄 Güncellemeleri Kontrol Et</button>
+        </div>
+        <div id="remoteCheckStatus" class="status-text"></div>
       </div>
 
-      <div class="card">
-        <div class="card-title"><span>📂 Excel Dosyasından İlaç Listesini Güncelle</span></div>
-        <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;">
-          TİTCK'in güncel <strong>Ruhsatlı Beşeri Tıbbi Ürünler Listesi (.xlsx)</strong> dosyasını veya aşağıdaki örnek şablonla hazırladığınız <strong>.xlsx / .csv</strong> dosyasını seçerek telefonunuzdaki veritabanını internetsiz olarak anında güncelleyebilirsiniz.
+      <div class="card" style="border-left:4px solid var(--danger);">
+        <div class="card-title"><span>🚨 G6PD Acil Durum Özeti</span></div>
+        <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:6px;">
+          G6PD eksikliğinin şiddeti genetik varyanta (DSÖ Sınıf A/B/C) ve doza göre değişir; <strong>ateşli enfeksiyonlar</strong> tek başına en sık hemoliz tetikleyicisidir.
         </p>
-
-        <div class="upload-box">
-          <input type="file" id="excelFileInput" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" />
-          <div style="font-size:28px;margin-bottom:6px;">📑</div>
-          <div style="font-size:13.5px;font-weight:700;margin-bottom:10px;">Güncel Excel (.xlsx) veya CSV Seçin</div>
-          <button class="btn btn-primary" style="max-width:260px;" onclick="document.getElementById('excelFileInput').click()">Dosya Seç ve Güncelle</button>
-          <div style="font-size:11px;color:var(--muted);margin-top:8px;">İşlem cihaz içinde yapılır; internete veri gönderilmez.</div>
-        </div>
-
-        <div id="updateLog" class="update-log"></div>
-
-        <div class="btn-row">
-          <button class="btn btn-success" onclick="downloadTemplateXlsx()">📥 Örnek Excel Şablonu İndir</button>
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-secondary" onclick="resetToDefaultDb()">↺ Varsayılan TİTCK Listesine Dön</button>
-        </div>
-
         <ul class="info-list">
-          <li><strong>Gerekli Sütunlar:</strong> <code>BARKOD</code>, <code>ÜRÜN ADI</code> ve <code>ETKİN MADDE</code> (TİTCK listesiyle birebir aynı format).</li>
-          <li><strong>Otomatik Sınıflandırma:</strong> Yüklenen her ilaç CPIC 2023 + DSÖ + Prospektüs kurallarına göre otomatik Kırmızı / Sarı / Yeşil olarak etiketlenir.</li>
-          <li><strong>Kalıcı Hafıza:</strong> Güncelleme telefonun yerel veritabanına (IndexedDB) kaydedilir; uygulamayı kapatıp açsanız da silinmez.</li>
+          <li><strong>Acil Belirtiler:</strong> Koyu çay/kola rengi idrar, göz akında veya ciltte sarılık, ani halsizlik, solukluk, hızlı kalp atışı veya nefes darlığı.</li>
+          <li><strong>Ne Yapmalı?</strong> Bu belirtilerden biri görülürse şüpheli ilacı/besini hemen kesin ve <strong>vakit kaybetmeden acil servise</strong> başvurun.</li>
         </ul>
+      </div>
+
+      <!-- HIDDEN ADMIN PANEL (Visible only after PIN unlock) -->
+      <div id="adminSection" class="hidden">
+        <div class="card" style="border:2px solid #f59e0b;background:rgba(245,158,11,0.08);">
+          <div class="card-title" style="margin-bottom:6px;">
+            <span style="color:#fde047;">🛡️ Yönetici Modu Aktif</span>
+            <button class="btn btn-danger" style="flex:0;padding:6px 12px;font-size:11.5px;min-width:auto;" onclick="lockAdminMode()">🔒 Çıkış</button>
+          </div>
+          <p style="font-size:11.5px;color:#cbd5e1;">Bu bölüm yalnızca yönetici içindir. Uygulama kapatıldığında otomatik olarak tekrar kilitlenir.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>🏛️ TİTCK Resmî İlaç Listesi</span></div>
+          <p style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:10px;">
+            Güncel <strong>Ruhsatlı Beşeri Tıbbi Ürünler Listesi (.xlsx)</strong> dosyasını doğrudan TİTCK resmî sayfasından indirip aşağıdan yükleyebilirsiniz:
+          </p>
+          <div class="btn-row">
+            <a href="https://www.titck.gov.tr/dinamikmodul/85" target="_blank" rel="noopener noreferrer" class="btn btn-warn" style="text-decoration:none;">🌐 TİTCK Ruhsatlı Ürünler Listesi'ne Git</a>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:8px;text-align:center;">
+            Açılmazsa: <a href="https://www.titck.gov.tr" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;">titck.gov.tr</a> → Önemli Listeler → Ruhsatlı Beşeri Tıbbi Ürünler Listesi
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>📂 Excel'den Güncelle & GitHub'a Aktar</span></div>
+          <div class="upload-box">
+            <input type="file" id="excelFileInput" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" />
+            <div style="font-size:28px;margin-bottom:6px;">📑</div>
+            <div style="font-size:13.5px;font-weight:700;margin-bottom:10px;">Güncel Excel (.xlsx) veya CSV Seçin</div>
+            <button class="btn btn-primary" style="max-width:260px;" onclick="document.getElementById('excelFileInput').click()">Dosya Seç ve Güncelle</button>
+            <div style="font-size:11px;color:var(--muted);margin-top:8px;">İşlem cihaz içinde yapılır; internete veri gönderilmez.</div>
+          </div>
+
+          <div id="updateLog" class="update-log"></div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="exportGithubDrugsJs()">📤 GitHub İçin drugs_db.js İndir</button>
+            <button class="btn btn-primary" onclick="exportGithubVersionJson()">📤 version.json İndir</button>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4;">
+            💡 Yeni TİTCK Excel'ini seçtikten sonra bu iki dosyayı indirip GitHub <code>www/</code> klasörüne yüklediğinizde, tüm kullanıcılarda güncelleme uyarısı çıkar.
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-success" onclick="downloadTemplateXlsx()">📥 Örnek Excel Şablonu İndir</button>
+            <button class="btn btn-secondary" onclick="resetToDefaultDb()">↺ Varsayılana Dön</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>⚡ Hızlı Işık & Karekod Testi</span></div>
+          <div class="quick-grid">
+            <button class="quick-btn red" onclick="evaluateByBarcode('8699680340029')">🔴 Dapson (Kırmızı)</button>
+            <button class="quick-btn yellow" onclick="evaluateByBarcode('8699717010109')">🟡 Parol (Sarı/Doz)</button>
+            <button class="quick-btn green" onclick="evaluateByBarcode('8699527093569')">🟢 Allerset (Yeşil)</button>
+            <button class="quick-btn gray" onclick="evaluateByBarcode('9999999999999')">❓ Kayıtsız Barkod</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>🔑 Yönetici Şifresini Değiştir</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <input id="curPinInput" class="search-input" type="password" inputmode="numeric" placeholder="Mevcut şifre" />
+            <input id="newPinInput" class="search-input" type="password" inputmode="numeric" placeholder="Yeni şifre (en az 4 karakter)" />
+            <input id="newPinConfirm" class="search-input" type="password" inputmode="numeric" placeholder="Yeni şifre (tekrar)" />
+            <button class="btn btn-warn" onclick="changeAdminPassword()">Şifreyi Güncelle</button>
+          </div>
+          <div id="pinChangeMsg" class="status-text"></div>
+        </div>
+      </div>
+
+      <!-- SECRET 5-TAP TRIGGER -->
+      <div id="secretVersionFooter" onclick="handleVersionTap()" style="text-align:center;padding:14px 8px;color:var(--muted);font-size:11.5px;user-select:none;cursor:pointer;">
+        G6PD İlaç & Besin Rehberi • Sürüm <span id="footerVersionNum">2026.12.18</span>
       </div>
     </section>
   </main>
@@ -327,7 +400,7 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" id="navScanner" onclick="switchTab('scanner')"><span>📷</span><span>Barkod Tara</span></button>
     <button class="nav-btn" id="navLibrary" onclick="switchTab('library')"><span>📚</span><span>Kütüphane</span></button>
-    <button class="nav-btn" id="navUpdate" onclick="switchTab('update')"><span>⚙️</span><span>Güncelle</span></button>
+    <button class="nav-btn" id="navUpdate" onclick="switchTab('update')"><span>⚙️</span><span>Güncelle & Bilgi</span></button>
   </nav>
 
   <!-- FULLSCREEN ALERT MODAL -->
@@ -346,6 +419,21 @@
     <button class="alert-close" onclick="closeAlert()">Kapat ve Devam Et</button>
   </div>
 
+  <!-- ADMIN PIN MODAL -->
+  <div id="pinModal" style="position:fixed;inset:0;z-index:110;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.85);padding:20px;">
+    <div style="background:var(--card);border:1px solid var(--card-border);border-radius:16px;padding:20px;width:100%;max-width:340px;text-align:center;">
+      <div style="font-size:32px;margin-bottom:6px;">🔐</div>
+      <div style="font-size:16px;font-weight:800;margin-bottom:6px;">Yönetici Girişi</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Devam etmek için yönetici şifresini girin.</p>
+      <input id="adminPinInput" class="search-input" type="password" inputmode="numeric" placeholder="Şifre" style="text-align:center;font-size:18px;letter-spacing:3px;margin-bottom:10px;" />
+      <div id="pinErrorMsg" style="font-size:12px;color:#f87171;min-height:18px;margin-bottom:8px;"></div>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn btn-secondary" onclick="closePinModal()">İptal</button>
+        <button class="btn btn-primary" onclick="verifyAdminPin()">Giriş Yap</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="drugs_db.js"></script>
   <script>
@@ -356,10 +444,10 @@
     const TEMPLATE_XLSX_B64 = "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";
     const DEFAULT_DRUG_MAP = window.DRUG_MAP || {};
     let ACTIVE_DRUG_MAP = DEFAULT_DRUG_MAP;
-    let ACTIVE_DB_META = { source: "TİTCK 04.12.2026 (Yerleşik)" };
+    let ACTIVE_DB_META = { source: "TİTCK 18.12.2026 (Yerleşik)" };
 
     const RISK_NOTES = {
-      red: "CPIC 2023 / DSÖ Yüksek Risk: G6PD eksikliğinde kesinlikle kaçınılması gereken etken madde içerir.",
+      red: "Türk Hematoloji Derneği & Uluslararası Kırmızı Liste: G6PD eksikliğinde hemoliz riski nedeniyle kesinlikle kaçınılması gereken etken madde içerir.",
       yellow: "Orta Risk / Prospektüs Uyarılı (Doza Bağlı): Özellikle ateşli hastalıkta, yüksek dozda veya ağır G6PD varyantlarında (Sınıf A/B) hekim değerlendirmesi gerekir.",
       yp: "Parasetamol (Asetaminofen) — Doza Bağlı Dikkat: CPIC 2023 kılavuzuna göre normal tedavi dozlarında güvenlidir; ancak yüksek/aşırı dozlarda veya uzun süreli kullanımda risk oluşturabileceğinden mutlaka doktorun önerdiği dozda kullanılmalıdır.",
       green: "CPIC 2023 Düşük-Sıfır Risk: Standart tedavi dozlarında bilinen bir G6PD riski bulunmamaktadır.",
@@ -382,7 +470,7 @@
     // --- IndexedDB Persistence ---
     function openIDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('g6pd_db_v6', 1);
+        const req = indexedDB.open('g6pd_db_v10', 1);
         req.onupgradeneeded = () => req.result.createObjectStore('kv');
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -539,6 +627,7 @@
         if (navigator.vibrate) navigator.vibrate(100);
       }
       playBeep(drug.risk);
+      if (drug.barcode && drug.risk !== "notfound") addRecentDrug(drug);
     }
     function closeAlert() { document.getElementById('alertModal').style.display = 'none'; }
 
@@ -877,10 +966,10 @@
         .toLowerCase();
     }
 
-    const JS_RED_RE = /\bdapson\b|\bdapsone\b|\brasburikaz|\brasburicase|\bpeglotikaz|\bpegloticase|\bprimakin|\bprimaquine|\btafenokin|\btafenoquine|\bmetilen mavisi|\bmethylene blue|\bmetiltiyoninyum|\bmethylthioninium|\btoluidin|\btoluidine|\bnalidiksik|\bnalidixic|\bmenadion|\bmenadione|\bvitamin k3\b|\bk3 vitamini\b/;
+    const JS_RED_RE = /\bdapson\b|\bdapsone\b|\bprimakin|\bprimaquine|\btafenokin|\btafenoquine|\bpamakin|\bpamaquin|\bmepakrin|\bmepacrine|\bkinakrin|\bquinacrine|\bsulfametoksazol|\bsulfamethoxazole|\bkotrimoksazol|\bcotrimoxazole|\bsulfadiazin|\bsulfadiazine|\bsulfasalazin|\bsulfasalazine|\bsulfasetamid|\bsulfacetamide|\bsulfafurazol|\bsulfisoxazole|\bsulfadoksin|\bsulfadoxine|\bsulfanilamid|\bsulfapiridin|\bsulfamethizole|\bnitrofurantoin|\bfurazolidon|\bnitrofural|\bnitrofurazon|\bnifuroksazid|\bsiprofloksasin|\bciprofloxacin|\bmoksifloksasin|\bmoxifloxacin|\bofloksasin|\bofloxacin|\bnorfloksasin|\bnorfloxacin|\blevofloksasin|\blevofloxacin|\bnalidiksik|\bnalidixic|\bpefloksasin|\bkloramfenikol|\bchloramphenicol|\bfenazopiridin|\bphenazopyridine|\baminofenazon|\baminophenazone|\bfenilbutazon|\bphenylbutazone|\bfenilbatazon|\basetanilid|\bacetanilide|\bmetilen mavisi|\bmethylene blue|\bmetiltiyoninyum|\bmethylthioninium|\btoluidin|\btoluidine|\brasburikaz|\brasburicase|\bpeglotikaz|\bpegloticase|\bmenadion|\bmenadione|\bvitamin k3\b|\bk3 vitamini\b|\bprobenesid|\bprobenecid|\bdimerkaprol|\bdimercaprol/;
     const JS_ASA_RE = /\basetilsalisilik|\bacetylsalicylic|\basetil salisilik/;
     const JS_PARA_RE = /\bparasetamol|\bparacetamol|\basetaminofen|\bacetaminophen/;
-    const JS_YELLOW_RE = /\bnitrofurantoin|\bfurazolidon|\bnitrofural|\bnitrofurazon|\bnifuroksazid|\bsulfametoksazol|\bsulfamethoxazole|\bkotrimoksazol|\bcotrimoxazole|\bsulfadiazin|\bsulfadiazine|\bsulfasalazin|\bsulfasalazine|\bsulfasetamid|\bsulfacetamide|\bsulfafurazol|\bsulfisoxazole|\bsulfadoksin|\bsulfadoxine|\bsulfanilamid|\bsulfapiridin|\bsulfamethizole|\bfenazopiridin|\bphenazopyridine|\bkloramfenikol|\bchloramphenicol|\bklorokin|\bchloroquine|\bhidroksiklorokin|\bhydroxychloroquine|\bsiprofloksasin|\bciprofloxacin|\bmoksifloksasin|\bmoxifloxacin|\bofloksasin|\bofloxacin|\bnorfloksasin|\bnorfloxacin|\blevofloksasin|\blevofloxacin|\bpefloksasin|\baskorbik asit|\bascorbic acid|\bc vitamini\b|\bvitamin c\b|\bkinin\b|\bquinine\b|\bkinidin\b|\bquinidine\b|\bmetamizol|\bdipiron|\bdipyrone|\bmentol\b|\bmenthol\b|\bkafur\b|\bcamphor\b|\bsalisilik asit|\bsalicylic acid|\bglibenklamid|\bglibenclamide|\bglyburide|\bglimepirid|\bglipizid|\bgliklazid|\bizoniazid|\bisoniazid|\bprobenesid|\bprobenecid|\blevodopa|\bmetildopa|\bmethyldopa|\bkolsisin|\bcolchicine|\bdoksorubisin|\bdoxorubicin|\bprilokain|\bprilocaine|\bbenzokain|\bbenzocaine/;
+    const JS_YELLOW_RE = /\bklorokin|\bchloroquine|\bhidroksiklorokin|\bhydroxychloroquine|\baskorbik asit|\bascorbic acid|\bc vitamini\b|\bvitamin c\b|\bkinin\b|\bquinine\b|\bkinidin\b|\bquinidine\b|\bmetamizol|\bdipiron|\bdipyrone|\bmentol\b|\bmenthol\b|\bkafur\b|\bcamphor\b|\bsalisilik asit|\bsalicylic acid|\bglibenklamid|\bglibenclamide|\bglyburide|\bglimepirid|\bglipizid|\bgliklazid|\bizoniazid|\bisoniazid|\blevodopa|\bmetildopa|\bmethyldopa|\bkolsisin|\bcolchicine|\bdoksorubisin|\bdoxorubicin|\bprilokain|\bprilocaine|\bbenzokain|\bbenzocaine/;
 
     function classifyDrugJS(substance, drugName) {
       const nSub = normalizeTrAscii(substance);
@@ -890,7 +979,7 @@
       if (JS_ASA_RE.test(target)) {
         const matches = [...nName.matchAll(/(\d+(?:[.,]\d+)?)\s*mg\b/g)].map(m => parseFloat(m[1].replace(',', '.')));
         if (matches.length > 0 && Math.max(...matches) <= 300) return 'gl';
-        return 'y';
+        return 'r';
       }
       if (JS_YELLOW_RE.test(target)) return 'y';
       if (JS_PARA_RE.test(target)) return 'yp';
@@ -1076,11 +1165,11 @@
     async function resetToDefaultDb() {
       try { await idbDel('custom_drug_map'); await idbDel('custom_drug_meta'); } catch (e) {}
       ACTIVE_DRUG_MAP = DEFAULT_DRUG_MAP;
-      ACTIVE_DB_META = { source: "TİTCK 04.12.2026 (Yerleşik)" };
+      ACTIVE_DB_META = { source: "TİTCK 18.12.2026 (Yerleşik)" };
       refreshDbStats();
       const log = document.getElementById('updateLog');
       log.style.display = 'block'; log.style.color = '#bae6fd';
-      log.textContent = '↺ Varsayılan yerleşik TİTCK 04.12.2026 listesine dönüldü.';
+      log.textContent = '↺ Varsayılan yerleşik TİTCK 18.12.2026 listesine dönüldü.';
     }
 
     function switchTab(tab) {
@@ -1105,6 +1194,295 @@
         }
       } catch (e) {}
     })();
+
+    // --- Automatic Remote Update (GitHub Pages version.json + drugs_db.js) ---
+    const BUILTIN_VERSION = "2026.12.18";
+    // APK kullanıcıları için isterseniz GitHub Pages adresinizi aşağıya yazabilirsiniz (örn: "https://kullanici.github.io/depo/www/")
+    const REMOTE_BASE_URL = "";
+    let CURRENT_VERSION = BUILTIN_VERSION;
+    let PENDING_REMOTE_INFO = null;
+
+    function getUpdateBaseUrl() {
+      if (REMOTE_BASE_URL) return REMOTE_BASE_URL.endsWith('/') ? REMOTE_BASE_URL : REMOTE_BASE_URL + '/';
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        return './';
+      }
+      return '';
+    }
+
+    async function checkRemoteUpdate(manual) {
+      const statusEl = document.getElementById('remoteCheckStatus');
+      const baseUrl = getUpdateBaseUrl();
+      if (!baseUrl) {
+        if (manual && statusEl) statusEl.textContent = 'Otomatik kontrol için çevrimiçi yayın (GitHub Pages) bağlantısı gerekir.';
+        return;
+      }
+      if (manual && statusEl) statusEl.textContent = '⏳ Güncelleme kontrol ediliyor...';
+      try {
+        const res = await fetch(baseUrl + 'version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('Sunucuya ulaşılamadı');
+        const info = await res.json();
+        if (info && info.version && info.version > CURRENT_VERSION) {
+          PENDING_REMOTE_INFO = info;
+          document.getElementById('updateBannerText').textContent = `🔔 Yeni ilaç listesi mevcut (${info.date || info.version})`;
+          document.getElementById('updateBanner').style.display = 'flex';
+          if (manual && statusEl) statusEl.textContent = `🔔 Yeni sürüm bulundu: ${info.date || info.version} (${(info.count || '').toLocaleString('tr-TR')} ilaç)`;
+        } else {
+          if (manual && statusEl) statusEl.textContent = `✅ İlaç listeniz güncel (Sürüm: ${CURRENT_VERSION}).`;
+        }
+      } catch (e) {
+        if (manual && statusEl) statusEl.textContent = 'İnternet bağlantısı yok veya güncelleme sunucusuna ulaşılamadı.';
+      }
+    }
+
+    async function applyRemoteUpdate() {
+      const btn = document.getElementById('applyRemoteBtn');
+      const baseUrl = getUpdateBaseUrl();
+      if (!baseUrl) return;
+      btn.disabled = true;
+      btn.textContent = 'İndiriliyor...';
+      try {
+        const res = await fetch(baseUrl + 'drugs_db.js?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('Veritabanı indirilemedi');
+        const txt = await res.text();
+        const startIdx = txt.indexOf('{');
+        const endIdx = txt.lastIndexOf('}');
+        if (startIdx === -1 || endIdx === -1) throw new Error('Geçersiz veritabanı formatı');
+        const newMap = JSON.parse(txt.slice(startIdx, endIdx + 1));
+        const ver = (PENDING_REMOTE_INFO && PENDING_REMOTE_INFO.version) || new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+        const dateLabel = (PENDING_REMOTE_INFO && PENDING_REMOTE_INFO.date) || new Date().toLocaleDateString('tr-TR');
+        const meta = { source: `TİTCK ${dateLabel} (Güncel)`, version: ver };
+        await idbSet('custom_drug_map', newMap);
+        await idbSet('custom_drug_meta', meta);
+        ACTIVE_DRUG_MAP = newMap;
+        ACTIVE_DB_META = meta;
+        CURRENT_VERSION = ver;
+        document.getElementById('dbVersionLabel').textContent = 'Sürüm: ' + CURRENT_VERSION;
+        refreshDbStats();
+        document.getElementById('updateBanner').style.display = 'none';
+        const statusEl = document.getElementById('remoteCheckStatus');
+        if (statusEl) statusEl.textContent = `✅ Veritabanı ${dateLabel} sürümüne güncellendi!`;
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Tekrar Dene';
+        alert('Güncelleme indirilemedi: ' + err.message);
+      }
+    }
+
+    // --- Admin Export for GitHub (drugs_db.js + version.json) ---
+    function downloadTextFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    function exportGithubDrugsJs() {
+      const today = new Date().toLocaleDateString('tr-TR');
+      const content = `// TİTCK ${today} + Türk Hematoloji Derneği (THD) + CPIC 2023 Güncel G6PD Veritabanı\nwindow.DRUG_MAP = ${JSON.stringify(ACTIVE_DRUG_MAP)};\n`;
+      downloadTextFile('drugs_db.js', content, 'application/javascript;charset=utf-8');
+    }
+
+    function exportGithubVersionJson() {
+      const now = new Date();
+      const ver = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+      const dateStr = now.toLocaleDateString('tr-TR');
+      const obj = { version: ver, date: dateStr, count: Object.keys(ACTIVE_DRUG_MAP || {}).length };
+      downloadTextFile('version.json', JSON.stringify(obj, null, 2), 'application/json;charset=utf-8');
+    }
+
+    // Load saved version & run silent background update check
+    (async function initVersionAndCheck() {
+      try {
+        const savedMeta = await idbGet('custom_drug_meta');
+        if (savedMeta && savedMeta.version) {
+          CURRENT_VERSION = savedMeta.version;
+          document.getElementById('dbVersionLabel').textContent = 'Sürüm: ' + CURRENT_VERSION;
+        }
+      } catch (e) {}
+      setTimeout(() => checkRemoteUpdate(false), 1500);
+    })();
+
+    // --- Recent Drugs History (Last 5) ---
+    function getRecentDrugs() {
+      try { return JSON.parse(localStorage.getItem('g6pd_recent_v10') || '[]'); } catch (e) { return []; }
+    }
+    function addRecentDrug(drug) {
+      try {
+        let list = getRecentDrugs().filter(x => x.barcode !== drug.barcode);
+        list.unshift({ barcode: drug.barcode, name: drug.name, substance: drug.substance, risk: drug.risk, note: drug.note });
+        if (list.length > 5) list = list.slice(0, 5);
+        localStorage.setItem('g6pd_recent_v10', JSON.stringify(list));
+        renderRecentDrugs();
+      } catch (e) {}
+    }
+    function clearRecentDrugs() {
+      try { localStorage.removeItem('g6pd_recent_v10'); } catch (e) {}
+      renderRecentDrugs();
+    }
+    function renderRecentDrugs() {
+      const card = document.getElementById('recentCard');
+      const box = document.getElementById('recentList');
+      if (!card || !box) return;
+      const list = getRecentDrugs();
+      if (list.length === 0) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      box.innerHTML = list.map(d => `
+        <div class="result-item" onclick='showAlert(${JSON.stringify(d).replace(/'/g, "&#39;")})'>
+          <div>
+            <div style="font-weight:700;font-size:13px;">${d.name}</div>
+            <div style="font-size:11px;color:#94a3b8;">${d.substance}</div>
+          </div>
+          <span class="badge ${d.risk}">${d.risk === 'red' ? 'ÇOK ZARARLI' : d.risk === 'yellow' ? 'DİKKAT' : 'GÜVENLİ'}</span>
+        </div>
+      `).join('');
+    }
+    renderRecentDrugs();
+
+    // --- Pure JS SHA-256 Fallback (works offline & on file:// without crypto.subtle) ---
+    function sha256Sync(ascii) {
+      function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
+      const maxWord = Math.pow(2, 32);
+      let result = '', words = [], asciiBitLength = ascii.length * 8;
+      let hash = sha256Sync.h = sha256Sync.h || [], k = sha256Sync.k = sha256Sync.k || [];
+      let primeCounter = k.length, isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let j = 0; j < 313; j += candidate) isComposite[j] = candidate;
+          hash[primeCounter] = (Math.pow(candidate, .5) * maxWord) | 0;
+          k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += '\x80';
+      while (ascii.length % 64 - 56) ascii += '\x00';
+      for (let idx = 0; idx < ascii.length; idx++) {
+        const ch = ascii.charCodeAt(idx);
+        words[idx >> 2] |= ch << ((3 - idx) % 4) * 8;
+      }
+      words[words.length] = ((asciiBitLength / maxWord) | 0);
+      words[words.length] = (asciiBitLength);
+      let H = hash.slice(0, 8);
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16), oldH = H.slice(0);
+        for (let t = 0; t < 64; t++) {
+          const w15 = w[t - 15], w2 = w[t - 2];
+          const a = H[0], e = H[4];
+          const temp1 = H[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+            + ((e & H[5]) ^ ((~e) & H[6])) + k[t]
+            + (w[t] = (t < 16) ? w[t] : (w[t - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[t - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+            + ((a & H[1]) ^ (a & H[2]) ^ (H[1] & H[2]));
+          H = [(temp1 + temp2) | 0].concat(H);
+          H[4] = (H[4] + temp1) | 0;
+          H.pop();
+        }
+        for (let t = 0; t < 8; t++) H[t] = (H[t] + oldH[t]) | 0;
+      }
+      for (let t = 0; t < 8; t++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (H[t] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    // --- Hidden 5-Tap Admin Mode & Changeable Password ---
+    const DEFAULT_ADMIN_HASH = "f82d70e0fe2c3f5c0ac074beba567708b1bb646046432a11431113036e6c9561"; // 20262027
+    let tapCount = 0, tapTimer = null;
+
+    async function getActiveAdminHash() {
+      try {
+        const saved = await idbGet('admin_pin_hash');
+        if (saved) return saved;
+      } catch (e) {}
+      try {
+        const ls = localStorage.getItem('g6pd_admin_hash_v10');
+        if (ls) return ls;
+      } catch (e) {}
+      return DEFAULT_ADMIN_HASH;
+    }
+
+    function handleVersionTap() {
+      if (!document.getElementById('adminSection').classList.contains('hidden')) return;
+      tapCount++;
+      if (tapTimer) clearTimeout(tapTimer);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        openPinModal();
+      } else {
+        tapTimer = setTimeout(() => { tapCount = 0; }, 2500);
+      }
+    }
+
+    function openPinModal() {
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('pinErrorMsg').textContent = '';
+      document.getElementById('pinModal').style.display = 'flex';
+      setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+    }
+    function closePinModal() {
+      document.getElementById('pinModal').style.display = 'none';
+    }
+
+    async function verifyAdminPin() {
+      const entered = document.getElementById('adminPinInput').value.trim();
+      const activeHash = await getActiveAdminHash();
+      if (sha256Sync(entered) === activeHash) {
+        closePinModal();
+        document.getElementById('adminSection').classList.remove('hidden');
+        document.getElementById('adminSection').scrollIntoView({ behavior: 'smooth' });
+      } else {
+        document.getElementById('pinErrorMsg').textContent = '❌ Hatalı şifre!';
+      }
+    }
+
+    document.getElementById('adminPinInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifyAdminPin();
+    });
+
+    function lockAdminMode() {
+      document.getElementById('adminSection').classList.add('hidden');
+      document.getElementById('pinChangeMsg').textContent = '';
+    }
+
+    async function changeAdminPassword() {
+      const cur = document.getElementById('curPinInput').value.trim();
+      const np1 = document.getElementById('newPinInput').value.trim();
+      const np2 = document.getElementById('newPinConfirm').value.trim();
+      const msg = document.getElementById('pinChangeMsg');
+
+      const activeHash = await getActiveAdminHash();
+      if (sha256Sync(cur) !== activeHash) {
+        msg.style.color = '#f87171';
+        msg.textContent = '❌ Mevcut şifre hatalı.';
+        return;
+      }
+      if (np1.length < 4) {
+        msg.style.color = '#f87171';
+        msg.textContent = '❌ Yeni şifre en az 4 karakter olmalıdır.';
+        return;
+      }
+      if (np1 !== np2) {
+        msg.style.color = '#f87171';
+        msg.textContent = '❌ Yeni şifreler birbiriyle eşleşmiyor.';
+        return;
+      }
+      const newHash = sha256Sync(np1);
+      try { await idbSet('admin_pin_hash', newHash); } catch (e) {}
+      try { localStorage.setItem('g6pd_admin_hash_v10', newHash); } catch (e) {}
+      document.getElementById('curPinInput').value = '';
+      document.getElementById('newPinInput').value = '';
+      document.getElementById('newPinConfirm').value = '';
+      msg.style.color = '#4ade80';
+      msg.textContent = '✅ Yönetici şifresi başarıyla güncellendi!';
+    }
   </script>
 </body>
 </html>

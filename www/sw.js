@@ -1,8 +1,9 @@
-const CACHE_NAME = 'g6pd-offline-v7';
+const CACHE_NAME = 'g6pd-offline-v10';
 const ASSETS = [
   './',
   './index.html',
   './drugs_db.js',
+  './version.json',
   './ornek_ilac_sablonu.xlsx',
   './manifest.json',
   './icon.svg',
@@ -24,6 +25,10 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
+  if (e.request.url.includes('version.json') || e.request.url.includes('?t=')) {
+    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then((cached) => {
       if (cached) return cached;
