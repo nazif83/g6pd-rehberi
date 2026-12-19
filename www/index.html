@@ -202,7 +202,7 @@
 <body>
   <header>
     <div class="brand">
-      <div class="brand-icon">+</div>
+      <div class="brand-icon" style="border:none;background:none;padding:0;"><img src="icon.svg" alt="G6PD" style="width:36px;height:36px;border-radius:10px;display:block;" /></div>
       <div>
         <h1>G6PD İlaç & Besin Rehberi</h1>
         <p id="dbCountText">Veritabanı yükleniyor...</p>
@@ -368,6 +368,33 @@
           </div>
         </div>
 
+        <div class="card" style="border:1px solid #38bdf8;">
+          <div class="card-title"><span>🚀 GitHub'a Direkt Yayınla (Tek Tıkla)</span></div>
+          <p style="font-size:12px;color:#cbd5e1;line-height:1.45;margin-bottom:10px;">
+            Yukarıdan yeni TİTCK Excel'ini seçtikten sonra dosya indirip elle yüklemeden doğrudan GitHub deponuzdaki <code>www/</code> klasörüne yayınlayabilirsiniz. Bu bilgiler <strong>sadece bu cihazda</strong> saklanır.
+          </p>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <input id="ghOwnerInput" class="search-input" type="text" placeholder="GitHub Kullanıcı Adınız (örn: nazifkorkut)" />
+            <input id="ghRepoInput" class="search-input" type="text" placeholder="Depo (Repository) Adı (örn: g6pd-rehberi)" />
+            <input id="ghBranchInput" class="search-input" type="text" value="main" placeholder="Dal / Branch (varsayılan: main)" />
+            <input id="ghTokenInput" class="search-input" type="password" placeholder="GitHub Access Token (github_pat_... veya ghp_...)" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="saveGithubConfig()">💾 Ayarları Kaydet</button>
+            <button id="ghPublishBtn" class="btn btn-success" onclick="publishToGithub()">🚀 GitHub'a Direkt Yayınla</button>
+          </div>
+          <div id="ghPublishLog" class="update-log"></div>
+          <details style="margin-top:10px;font-size:11.5px;color:#94a3b8;line-height:1.5;">
+            <summary style="cursor:pointer;color:#7dd3fc;font-weight:700;">❓ GitHub Access Token Nasıl Alınır? (1 Dakika)</summary>
+            <ol style="padding-left:18px;margin-top:6px;">
+              <li>GitHub'da sağ üst profil resminize tıklayıp <strong>Settings</strong>'e girin.</li>
+              <li>Sol menünün en altından <strong>Developer settings</strong> → <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong> → <strong>Generate new token</strong> seçin.</li>
+              <li><strong>Repository access</strong> kısmında <em>Only select repositories</em> deyip G6PD deponuzu seçin.</li>
+              <li><strong>Permissions → Repository permissions → Contents</strong> ayarını <strong>Read and write</strong> yapıp <strong>Generate token</strong>'a basın ve çıkan kodu buraya yapıştırın.</li>
+            </ol>
+          </details>
+        </div>
+
         <div class="card">
           <div class="card-title"><span>⚡ Hızlı Işık & Karekod Testi</span></div>
           <div class="quick-grid">
@@ -470,7 +497,7 @@
     // --- IndexedDB Persistence ---
     function openIDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('g6pd_db_v10', 1);
+        const req = indexedDB.open('g6pd_db_v11', 1);
         req.onupgradeneeded = () => req.result.createObjectStore('kv');
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -1482,6 +1509,129 @@
       document.getElementById('newPinConfirm').value = '';
       msg.style.color = '#4ade80';
       msg.textContent = '✅ Yönetici şifresi başarıyla güncellendi!';
+    }
+
+    // --- GitHub Direct Publish (REST API v3) ---
+    function loadGithubConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem('g6pd_gh_cfg_v11') || '{}');
+        if (cfg.owner) document.getElementById('ghOwnerInput').value = cfg.owner;
+        if (cfg.repo) document.getElementById('ghRepoInput').value = cfg.repo;
+        if (cfg.branch) document.getElementById('ghBranchInput').value = cfg.branch;
+        if (cfg.token) document.getElementById('ghTokenInput').value = cfg.token;
+      } catch (e) {}
+    }
+    loadGithubConfig();
+
+    function saveGithubConfig() {
+      const cfg = {
+        owner: document.getElementById('ghOwnerInput').value.trim(),
+        repo: document.getElementById('ghRepoInput').value.trim(),
+        branch: document.getElementById('ghBranchInput').value.trim() || 'main',
+        token: document.getElementById('ghTokenInput').value.trim()
+      };
+      localStorage.setItem('g6pd_gh_cfg_v11', JSON.stringify(cfg));
+      const log = document.getElementById('ghPublishLog');
+      log.style.display = 'block';
+      log.style.color = '#4ade80';
+      log.textContent = '💾 GitHub ayarları yalnızca bu cihaza kaydedildi.';
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    async function githubUpsertFile(owner, repo, branch, token, path, contentStr, commitMsg) {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`;
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      let sha = null;
+      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, { headers });
+      if (getRes.ok) {
+        const meta = await getRes.json();
+        sha = meta.sha;
+      } else if (getRes.status !== 404) {
+        const errData = await getRes.json().catch(() => ({}));
+        throw new Error(errData.message || `Dosya bilgisi alınamadı (HTTP ${getRes.status})`);
+      }
+
+      const body = {
+        message: commitMsg,
+        content: utf8ToBase64(contentStr),
+        branch: branch
+      };
+      if (sha) body.sha = sha;
+
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        throw new Error(errData.message || `Yükleme başarısız (HTTP ${putRes.status})`);
+      }
+      return await putRes.json();
+    }
+
+    async function publishToGithub() {
+      const owner = document.getElementById('ghOwnerInput').value.trim();
+      const repo = document.getElementById('ghRepoInput').value.trim();
+      const branch = document.getElementById('ghBranchInput').value.trim() || 'main';
+      const token = document.getElementById('ghTokenInput').value.trim();
+      const log = document.getElementById('ghPublishLog');
+      const btn = document.getElementById('ghPublishBtn');
+
+      if (!owner || !repo || !token) {
+        log.style.display = 'block';
+        log.style.color = '#f87171';
+        log.textContent = '❌ Lütfen GitHub Kullanıcı Adı, Depo Adı ve Access Token alanlarını doldurun.';
+        return;
+      }
+
+      saveGithubConfig();
+      btn.disabled = true;
+      btn.textContent = 'Yayınlanıyor...';
+      log.style.display = 'block';
+      log.style.color = '#7dd3fc';
+
+      try {
+        const now = new Date();
+        const ver = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+        const dateStr = now.toLocaleDateString('tr-TR');
+        const count = Object.keys(ACTIVE_DRUG_MAP || {}).length;
+
+        const drugsJsContent = `// TİTCK ${dateStr} + Türk Hematoloji Derneği (THD) + CPIC 2023 Güncel G6PD Veritabanı\nwindow.DRUG_MAP = ${JSON.stringify(ACTIVE_DRUG_MAP)};\n`;
+        const versionJsonContent = JSON.stringify({ version: ver, date: dateStr, count: count }, null, 2);
+
+        log.textContent = `⏳ 1/2: www/drugs_db.js (${count.toLocaleString('tr-TR')} ilaç) GitHub'a yükleniyor...`;
+        await githubUpsertFile(owner, repo, branch, token, 'www/drugs_db.js', drugsJsContent, `G6PD ilac listesi guncellendi (${dateStr})`);
+
+        log.textContent = `⏳ 2/2: www/version.json (Sürüm ${ver}) GitHub'a yükleniyor...`;
+        await githubUpsertFile(owner, repo, branch, token, 'www/version.json', versionJsonContent, `Surum bilgisi guncellendi (${ver})`);
+
+        CURRENT_VERSION = ver;
+        document.getElementById('dbVersionLabel').textContent = 'Sürüm: ' + ver;
+        document.getElementById('footerVersionNum').textContent = ver;
+
+        log.style.color = '#4ade80';
+        log.innerHTML = `✅ <strong>GitHub'a Başarıyla Yayınlandı!</strong><br/>Sürüm: <strong>${ver}</strong> (${count.toLocaleString('tr-TR')} ilaç)<br/>1–2 dakika içinde tüm iPhone ve Android kullanıcılarında güncelleme uyarısı çıkacaktır.`;
+      } catch (err) {
+        log.style.color = '#f87171';
+        log.textContent = '❌ Yayınlama Hatası: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 GitHub'a Direkt Yayınla";
+      }
     }
   </script>
 </body>
