@@ -1,13 +1,13 @@
-const CACHE_NAME = 'g6pd-offline-v11';
+const CACHE_NAME = 'g6pd-offline-v11-1';
 const ASSETS = [
   './',
   './index.html',
   './drugs_db.js',
   './version.json',
   './ornek_ilac_sablonu.xlsx',
-  './manifest.json',
-  './icon.svg',
-  './apple-touch-icon.png'
+  './manifest.json?v=11',
+  './icon.svg?v=11',
+  './apple-touch-icon.png?v=11'
 ];
 
 self.addEventListener('install', (e) => {

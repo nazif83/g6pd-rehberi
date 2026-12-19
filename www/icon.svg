@@ -10,12 +10,8 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/>
-  <!-- Outer Shield -->
   <path d="M256 72 L404 126 V246 C404 344 340 416 256 446 C172 416 108 344 108 246 V126 Z" fill="url(#shieldGrad)"/>
-  <!-- Inner Shield Highlight -->
   <path d="M256 104 L374 148 V244 C374 324 322 384 256 410 C190 384 138 324 138 244 V148 Z" fill="#0f172a" fill-opacity="0.28"/>
-  <!-- Protective Checkmark -->
   <path d="M188 258 L236 306 L332 204" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Small green safety dot -->
   <circle cx="386" cy="112" r="24" fill="#22c55e" stroke="#0f172a" stroke-width="8"/>
 </svg>

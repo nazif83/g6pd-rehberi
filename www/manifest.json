@@ -1,7 +1,7 @@
 {
   "name": "G6PD İlaç & Besin Rehberi",
   "short_name": "G6PD Rehber",
-  "description": "G6PD eksikliği (favizm) için internetsiz çalışan ilaç barkod okuyucu ve zararlı besin kütüphanesi.",
+  "description": "G6PD eksikliği (favizm) için CPIC 2023 ve DSÖ uyumlu internetsiz ilaç barkod/karekod okuyucu ve kütüphane.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
@@ -9,7 +9,7 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "icon.svg?v=11",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
