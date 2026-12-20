@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="G6PD Rehber" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=11" />
   <title>G6PD İlaç & Besin Rehberi (Offline)</title>
-  <link rel="manifest" href="manifest.json?v=11" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg?v=11" type="image/svg+xml" />
   <style>
     :root {
@@ -217,7 +217,7 @@
       <button onclick="window.location.reload()">Şimdi Yenile</button>
     </div>
     <div id="justUpdatedBanner" class="update-banner" style="background:linear-gradient(135deg,#0f766e,#115e59);border-color:#2dd4bf;">
-      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.12)!</span>
+      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v12.0)!</span>
       <button onclick="document.getElementById('justUpdatedBanner').style.display='none'">Tamam</button>
     </div>
     <div id="updateBanner" class="update-banner">
@@ -434,7 +434,7 @@
 
       <!-- SECRET 5-TAP TRIGGER -->
       <div id="secretVersionFooter" onclick="handleVersionTap()" style="text-align:center;padding:14px 8px;color:var(--muted);font-size:11.5px;user-select:none;cursor:pointer;">
-        G6PD İlaç & Besin Rehberi (v11.12) • Liste <span id="footerVersionNum">2026.12.18</span>
+        G6PD İlaç & Besin Rehberi (v12.0) • Liste <span id="footerVersionNum">2026.12.18</span>
       </div>
     </section>
   </main>
@@ -479,7 +479,7 @@
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="drugs_db.js"></script>
   <script>
-    const APP_VERSION = '11.12';
+    const APP_VERSION = '12.0';
     try {
       const prevAppVer = localStorage.getItem('g6pd_app_ver');
       if (prevAppVer && prevAppVer !== APP_VERSION) {
