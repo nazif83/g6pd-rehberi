@@ -217,12 +217,19 @@
       <button onclick="window.location.reload()">Şimdi Yenile</button>
     </div>
     <div id="justUpdatedBanner" class="update-banner" style="background:linear-gradient(135deg,#0f766e,#115e59);border-color:#2dd4bf;">
-      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.7)!</span>
+      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.8)!</span>
       <button onclick="document.getElementById('justUpdatedBanner').style.display='none'">Tamam</button>
     </div>
     <div id="updateBanner" class="update-banner">
       <span id="updateBannerText">🔔 Yeni ilaç listesi mevcut!</span>
       <button id="applyRemoteBtn" onclick="applyRemoteUpdate()">Şimdi Güncelle</button>
+    </div>
+    <div id="smartInstallBanner" class="update-banner" style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8);border-color:#60a5fa;flex-direction:column;align-items:stretch;gap:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span id="smartInstallTitle" style="font-size:12.5px;line-height:1.35;">📲 Uygulamayı telefonunuza kurun</span>
+        <button onclick="dismissInstallBanner()" style="background:rgba(255,255,255,0.18);color:#fff;padding:4px 8px;font-size:11px;">✕</button>
+      </div>
+      <div id="smartInstallActions" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
     </div>
     <div class="disclaimer" style="padding:8px 11px;font-size:11px;">
       <strong>⚠️ Tıbbi Uyarı:</strong> Bilgilendirme amaçlıdır; tanı ve ilaç değişikliği için mutlaka hekiminize veya eczacınıza danışın.
@@ -427,7 +434,7 @@
 
       <!-- SECRET 5-TAP TRIGGER -->
       <div id="secretVersionFooter" onclick="handleVersionTap()" style="text-align:center;padding:14px 8px;color:var(--muted);font-size:11.5px;user-select:none;cursor:pointer;">
-        G6PD İlaç & Besin Rehberi (v11.7) • Liste <span id="footerVersionNum">2026.12.18</span>
+        G6PD İlaç & Besin Rehberi (v11.8) • Liste <span id="footerVersionNum">2026.12.18</span>
       </div>
     </section>
   </main>
@@ -472,7 +479,7 @@
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="drugs_db.js"></script>
   <script>
-    const APP_VERSION = '11.7';
+    const APP_VERSION = '11.8';
     try {
       const prevAppVer = localStorage.getItem('g6pd_app_ver');
       if (prevAppVer && prevAppVer !== APP_VERSION) {
@@ -1694,6 +1701,106 @@
         btn.textContent = "🚀 GitHub'a Direkt Yayınla";
       }
     }
+
+    // --- Smart Install & Browser Redirect (Android Chrome / Mi Browser / iOS Safari) ---
+    let deferredInstallPrompt = null;
+
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function dismissInstallBanner() {
+      const b = document.getElementById('smartInstallBanner');
+      if (b) b.style.display = 'none';
+      try { sessionStorage.setItem('g6pd_install_dismissed', '1'); } catch (e) {}
+    }
+
+    function copyAppLink(btn) {
+      const url = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          btn.textContent = '✅ Kopyalandı!';
+          setTimeout(() => { btn.textContent = '📋 Linki Kopyala'; }, 2000);
+        }).catch(() => prompt('Linki kopyalayın:', url));
+      } else {
+        prompt('Linki kopyalayın:', url);
+      }
+    }
+
+    function openInAndroidChrome() {
+      const url = window.location.href.replace(/^https?:\/\//i, '');
+      const scheme = window.location.protocol.replace(':', '') || 'https';
+      window.location.href = `intent://${url}#Intent;scheme=${scheme};package=com.android.chrome;end`;
+    }
+
+    async function triggerNativeInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice && choice.outcome === 'accepted') {
+        dismissInstallBanner();
+      }
+    }
+
+    function initSmartInstallBanner() {
+      if (isStandaloneMode()) return;
+      try { if (sessionStorage.getItem('g6pd_install_dismissed') === '1') return; } catch (e) {}
+
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const banner = document.getElementById('smartInstallBanner');
+      const title = document.getElementById('smartInstallTitle');
+      const actions = document.getElementById('smartInstallActions');
+      if (!banner || !title || !actions) return;
+
+      if (isAndroid) {
+        const isMiOrAltBrowser = /MiuiBrowser|XiaoMi|SamsungBrowser|HuaweiBrowser|UCBrowser|Opera|OPR|EdgA|Firefox|FBAN|FBAV|Instagram|WhatsApp|wv\)/i.test(ua);
+        const isRealChrome = /Chrome\/\d+/i.test(ua) && !isMiOrAltBrowser;
+
+        if (!isRealChrome) {
+          title.innerHTML = '📲 <strong>Uygulama olarak kurmak için Chrome\'da açın:</strong> Mevcut tarayıcıda "Yükle" seçeneği görünmeyebilir.';
+          actions.innerHTML = `
+            <button onclick="openInAndroidChrome()" style="flex:1;background:#fef08a;color:#0f172a;">🌐 Chrome'da Aç</button>
+            <button onclick="copyAppLink(this)" style="background:rgba(255,255,255,0.2);color:#fff;">📋 Linki Kopyala</button>
+          `;
+          banner.style.display = 'flex';
+        }
+      } else if (isIOS) {
+        const isIOSSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS|WhatsApp|FBAN|FBAV|Instagram/i.test(ua);
+        if (isIOSSafari) {
+          title.innerHTML = '🍎 <strong>iPhone\'a Kurulum:</strong> Alt ortadaki <strong>Paylaş (↑)</strong> butonuna dokunup <strong>"Ana Ekrana Ekle"</strong> deyin.';
+          actions.innerHTML = '';
+          banner.style.display = 'flex';
+        } else {
+          title.innerHTML = '🍎 <strong>iPhone\'a kurmak için Safari\'de açın:</strong> Linki kopyalayıp Safari\'ye yapıştırın, ardından <strong>Paylaş (↑) → Ana Ekrana Ekle</strong> deyin.';
+          actions.innerHTML = `<button onclick="copyAppLink(this)" style="flex:1;background:#fef08a;color:#0f172a;">📋 Linki Kopyala</button>`;
+          banner.style.display = 'flex';
+        }
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (isStandaloneMode()) return;
+      const banner = document.getElementById('smartInstallBanner');
+      const title = document.getElementById('smartInstallTitle');
+      const actions = document.getElementById('smartInstallActions');
+      if (banner && title && actions) {
+        title.innerHTML = '📲 <strong>G6PD Rehberi\'ni telefonunuza kurun</strong> (İnternetsiz çalışır)';
+        actions.innerHTML = `<button onclick="triggerNativeInstall()" style="flex:1;background:#4ade80;color:#0f172a;">⬇️ Uygulamayı Telefona Kur</button>`;
+        banner.style.display = 'flex';
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      dismissInstallBanner();
+    });
+
+    initSmartInstallBanner();
+
   </script>
 </body>
 </html>
