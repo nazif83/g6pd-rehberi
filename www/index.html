@@ -217,7 +217,7 @@
       <button onclick="window.location.reload()">Şimdi Yenile</button>
     </div>
     <div id="justUpdatedBanner" class="update-banner" style="background:linear-gradient(135deg,#0f766e,#115e59);border-color:#2dd4bf;">
-      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.11)!</span>
+      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.12)!</span>
       <button onclick="document.getElementById('justUpdatedBanner').style.display='none'">Tamam</button>
     </div>
     <div id="updateBanner" class="update-banner">
@@ -434,7 +434,7 @@
 
       <!-- SECRET 5-TAP TRIGGER -->
       <div id="secretVersionFooter" onclick="handleVersionTap()" style="text-align:center;padding:14px 8px;color:var(--muted);font-size:11.5px;user-select:none;cursor:pointer;">
-        G6PD İlaç & Besin Rehberi (v11.11) • Liste <span id="footerVersionNum">2026.12.18</span>
+        G6PD İlaç & Besin Rehberi (v11.12) • Liste <span id="footerVersionNum">2026.12.18</span>
       </div>
     </section>
   </main>
@@ -479,7 +479,7 @@
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="drugs_db.js"></script>
   <script>
-    const APP_VERSION = '11.11';
+    const APP_VERSION = '11.12';
     try {
       const prevAppVer = localStorage.getItem('g6pd_app_ver');
       if (prevAppVer && prevAppVer !== APP_VERSION) {
@@ -1273,11 +1273,28 @@
     }
 
     refreshDbStats();
+    function reclassifyMapInPlace(mapObj) {
+      let fixed = 0;
+      for (const [bc, arr] of Object.entries(mapObj || {})) {
+        if (bc.startsWith('REF-')) continue;
+        const newRc = classifyDrugJS(arr[1], arr[0]);
+        if (arr[2] !== newRc) {
+          arr[2] = newRc;
+          fixed++;
+        }
+      }
+      return fixed;
+    }
+
     (async function loadSavedDb() {
       try {
         const savedMap = await idbGet('custom_drug_map');
         const savedMeta = await idbGet('custom_drug_meta');
         if (savedMap && Object.keys(savedMap).length > 0) {
+          const fixedCount = reclassifyMapInPlace(savedMap);
+          if (fixedCount > 0) {
+            await idbSet('custom_drug_map', savedMap);
+          }
           ACTIVE_DRUG_MAP = savedMap;
           ACTIVE_DB_META = savedMeta || { source: "Kullanıcı Excel Listesi" };
           refreshDbStats();
