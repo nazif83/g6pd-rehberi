@@ -1,4 +1,4 @@
-const CACHE_NAME = 'g6pd-offline-v11-4';
+const CACHE_NAME = 'g6pd-offline-v11-6';
 const ASSETS = [
   './',
   './index.html',
@@ -25,15 +25,30 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.url.includes('version.json') || e.request.url.includes('?t=')) {
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  const url = e.request.url;
+  const isNav = e.request.mode === 'navigate' || url.endsWith('/') || url.endsWith('/index.html') || url.includes('index.html?');
+
+  // Always Network-First for version.json, cache-busted requests, and index.html
+  if (url.includes('version.json') || url.includes('?t=') || isNav) {
+    e.respondWith(
+      fetch(e.request, { cache: 'no-store' })
+        .then((resp) => {
+          if (resp && resp.status === 200 && isNav) {
+            const clone = resp.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+          }
+          return resp;
+        })
+        .catch(() => caches.match(e.request).then((c) => c || caches.match('./index.html')))
+    );
     return;
   }
+
   e.respondWith(
     caches.match(e.request).then((cached) => {
       if (cached) return cached;
       return fetch(e.request).then((resp) => {
-        if (resp && resp.status === 200 && e.request.url.includes('zxing')) {
+        if (resp && resp.status === 200 && url.includes('zxing')) {
           const clone = resp.clone();
           caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
         }
