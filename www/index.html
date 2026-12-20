@@ -216,6 +216,10 @@
       <span>🚀 Yeni uygulama sürümü hazır!</span>
       <button onclick="window.location.reload()">Şimdi Yenile</button>
     </div>
+    <div id="justUpdatedBanner" class="update-banner" style="background:linear-gradient(135deg,#0f766e,#115e59);border-color:#2dd4bf;">
+      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.7)!</span>
+      <button onclick="document.getElementById('justUpdatedBanner').style.display='none'">Tamam</button>
+    </div>
     <div id="updateBanner" class="update-banner">
       <span id="updateBannerText">🔔 Yeni ilaç listesi mevcut!</span>
       <button id="applyRemoteBtn" onclick="applyRemoteUpdate()">Şimdi Güncelle</button>
@@ -423,7 +427,7 @@
 
       <!-- SECRET 5-TAP TRIGGER -->
       <div id="secretVersionFooter" onclick="handleVersionTap()" style="text-align:center;padding:14px 8px;color:var(--muted);font-size:11.5px;user-select:none;cursor:pointer;">
-        G6PD İlaç & Besin Rehberi (v11.6) • Liste <span id="footerVersionNum">2026.12.18</span>
+        G6PD İlaç & Besin Rehberi (v11.7) • Liste <span id="footerVersionNum">2026.12.18</span>
       </div>
     </section>
   </main>
@@ -468,6 +472,18 @@
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="drugs_db.js"></script>
   <script>
+    const APP_VERSION = '11.7';
+    try {
+      const prevAppVer = localStorage.getItem('g6pd_app_ver');
+      if (prevAppVer && prevAppVer !== APP_VERSION) {
+        const b = document.getElementById('justUpdatedBanner');
+        const t = document.getElementById('justUpdatedText');
+        if (t) t.textContent = `✅ Uygulama v${APP_VERSION} sürümüne güncellendi!`;
+        if (b) b.style.display = 'flex';
+      }
+      localStorage.setItem('g6pd_app_ver', APP_VERSION);
+    } catch (e) {}
+
     let swRegistration = null;
     function showAppUpdateBanner() {
       const b = document.getElementById('appUpdateBanner');
