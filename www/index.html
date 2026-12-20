@@ -217,7 +217,7 @@
       <button onclick="window.location.reload()">Şimdi Yenile</button>
     </div>
     <div id="justUpdatedBanner" class="update-banner" style="background:linear-gradient(135deg,#0f766e,#115e59);border-color:#2dd4bf;">
-      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.10)!</span>
+      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.11)!</span>
       <button onclick="document.getElementById('justUpdatedBanner').style.display='none'">Tamam</button>
     </div>
     <div id="updateBanner" class="update-banner">
@@ -434,7 +434,7 @@
 
       <!-- SECRET 5-TAP TRIGGER -->
       <div id="secretVersionFooter" onclick="handleVersionTap()" style="text-align:center;padding:14px 8px;color:var(--muted);font-size:11.5px;user-select:none;cursor:pointer;">
-        G6PD İlaç & Besin Rehberi (v11.10) • Liste <span id="footerVersionNum">2026.12.18</span>
+        G6PD İlaç & Besin Rehberi (v11.11) • Liste <span id="footerVersionNum">2026.12.18</span>
       </div>
     </section>
   </main>
@@ -479,7 +479,7 @@
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="drugs_db.js"></script>
   <script>
-    const APP_VERSION = '11.10';
+    const APP_VERSION = '11.11';
     try {
       const prevAppVer = localStorage.getItem('g6pd_app_ver');
       if (prevAppVer && prevAppVer !== APP_VERSION) {
@@ -1045,10 +1045,11 @@
         .toLowerCase();
     }
 
-    const JS_RED_RE = /\bdapson\b|\bdapsone\b|\bprimakin|\bprimaquine|\btafenokin|\btafenoquine|\bpamakin|\bpamaquin|\bmepakrin|\bmepacrine|\bkinakrin|\bquinacrine|\bsulfametoksazol|\bsulfamethoxazole|\bkotrimoksazol|\bcotrimoxazole|\bsulfadiazin|\bsulfadiazine|\bsulfasalazin|\bsulfasalazine|\bsulfasetamid|\bsulfacetamide|\bsulfafurazol|\bsulfisoxazole|\bsulfadoksin|\bsulfadoxine|\bsulfanilamid|\bsulfapiridin|\bsulfamethizole|\bnitrofurantoin|\bfurazolidon|\bnitrofural|\bnitrofurazon|\bnifuroksazid|\bsiprofloksasin|\bciprofloxacin|\bmoksifloksasin|\bmoxifloxacin|\bofloksasin|\bofloxacin|\bnorfloksasin|\bnorfloxacin|\blevofloksasin|\blevofloxacin|\bnalidiksik|\bnalidixic|\bpefloksasin|\bkloramfenikol|\bchloramphenicol|\bfenazopiridin|\bphenazopyridine|\baminofenazon|\baminophenazone|\bfenilbutazon|\bphenylbutazone|\bfenilbatazon|\basetanilid|\bacetanilide|\bmetilen mavisi|\bmethylene blue|\bmetiltiyoninyum|\bmethylthioninium|\btoluidin|\btoluidine|\brasburikaz|\brasburicase|\bpeglotikaz|\bpegloticase|\bmenadion|\bmenadione|\bvitamin k3\b|\bk3 vitamini\b|\bprobenesid|\bprobenecid|\bdimerkaprol|\bdimercaprol/;
-    const JS_ASA_RE = /\basetilsalisilik|\bacetylsalicylic|\basetil salisilik/;
-    const JS_PARA_RE = /\bparasetamol|\bparacetamol|\basetaminofen|\bacetaminophen/;
-    const JS_YELLOW_RE = /\bklorokin|\bchloroquine|\bhidroksiklorokin|\bhydroxychloroquine|\baskorbik asit|\bascorbic acid|\bc vitamini\b|\bvitamin c\b|\bkinin\b|\bquinine\b|\bkinidin\b|\bquinidine\b|\bmetamizol|\bdipiron|\bdipyrone|\bmentol\b|\bmenthol\b|\bkafur\b|\bcamphor\b|\bsalisilik asit|\bsalicylic acid|\bglibenklamid|\bglibenclamide|\bglyburide|\bglimepirid|\bglipizid|\bgliklazid|\bizoniazid|\bisoniazid|\blevodopa|\bmetildopa|\bmethyldopa|\bkolsisin|\bcolchicine|\bdoksorubisin|\bdoxorubicin|\bprilokain|\bprilocaine|\bbenzokain|\bbenzocaine/;
+    const JS_RED_RE = /dapson|primakin|primaquine|tafenokin|tafenoquine|pamakin|pamaquin|mepakrin|mepacrine|kinakrin|quinacrine|sulfametoksazol|sulfamethoxazole|kotrimoksazol|cotrimoxazole|sulfadiazin|sulfadiazine|sulfasalazin|sulfasalazine|salisilazosulfapiridin|sulfasetamid|sulfacetamide|sulfafurazol|sulfisoxazole|sulfadoksin|sulfadoxine|sulfanilamid|sulfapiridin|sulfamethizole|nitrofurantoin|furazolidon|nitrofural|nitrofurazon|nifuroksazid|nifuroxazid|siprofloksasin|ciprofloxacin|moksifloksasin|moxifloxacin|ofloksasin|ofloxacin|norfloksasin|norfloxacin|levofloksasin|levofloxacin|delafloksasin|delafloxacin|nalidiksik|nalidixic|pefloksasin|kloramfenikol|chloramphenicol|fenazopiridin|phenazopyridine|piridyum|pyridium|aminofenazon|aminophenazone|fenilbutazon|phenylbutazone|fenilbatazon|asetanilid|acetanilide|metilen mavisi|methylene blue|metiltiyoninyum|methylthioninium|toluidin|toluidine|rasburikaz|rasburicase|peglotikaz|pegloticase|menadion|menadione|\bvitamin k3\b|\bk3 vitamini\b|probenesid|probenecid|dimerkaprol|dimercaprol/;
+    const JS_ASA_RE = /asetilsalisilik|acetylsalicylic|asetil salisilik/;
+    const JS_PARA_RE = /paraset[ao]mol|paracet[ao]mol|asetaminofen|acetaminophen/;
+    const JS_PARA_COLD_BRAND_RE = /\bparol\b|\bparol-|\btylol\b|\bgribex\b|\bgribeks\b|\bgeralgine|\bparasinus\b|\bgripamol\b|\bcetaflu\b|\bdristan\b|\bpeditus\b|\bgerakon\b/;
+    const JS_YELLOW_RE = /klorokin|chloroquine|hidroksiklorokin|hydroxychloroquine|askorbik asit|ascorbic acid|\bc vitamini\b|\bvitamin c\b|\bvit\.?\s*c\b|\bkinin\b|\bquinine\b|\bkinidin\b|\bquinidine\b|metamizol|dipiron|dipyrone|mentol|menthol|kafur|camphor|salisilik asit|salicylic acid|glibenklamid|glibenclamide|glyburide|glimepirid|glipizid|gliklazid|gliclazid|izoniazid|isoniazid|levodopa|metildopa|methyldopa|kolsisin|colchicine|doksorubisin|doxorubicin|prilokain|prilocaine|benzokain|benzocaine/;
 
     function classifyDrugJS(substance, drugName) {
       const nSub = normalizeTrAscii(substance);
@@ -1062,6 +1063,7 @@
       }
       if (JS_YELLOW_RE.test(target)) return 'y';
       if (JS_PARA_RE.test(target)) return 'yp';
+      if (nSub.includes('cold') && JS_PARA_COLD_BRAND_RE.test(nName)) return 'yp';
       return 'g';
     }
 
@@ -1755,40 +1757,24 @@
       const actions = document.getElementById('smartInstallActions');
       if (!banner || !title || !actions) return;
 
-      if (isAndroid) {
-        const isMiOrAltBrowser = /MiuiBrowser|XiaoMi|SamsungBrowser|HuaweiBrowser|UCBrowser|Opera|OPR|EdgA|Firefox|FBAN|FBAV|Instagram|WhatsApp|wv\)/i.test(ua);
-        const isRealChrome = /Chrome\/\d+/i.test(ua) && !isMiOrAltBrowser;
-
-        if (!isRealChrome) {
-          title.innerHTML = '📲 <strong>Uygulama olarak kurmak için Chrome\'da açın:</strong> Mevcut tarayıcıda "Yükle" seçeneği görünmeyebilir.';
-          actions.innerHTML = `
-            <button onclick="openInAndroidChrome()" style="flex:1;background:#fef08a;color:#0f172a;">🌐 Chrome'da Aç</button>
-            <button onclick="copyAppLink(this)" style="background:rgba(255,255,255,0.2);color:#fff;">📋 Linki Kopyala</button>
-          `;
-          banner.style.display = 'flex';
-        } else {
-          setTimeout(() => {
-            if (!deferredInstallPrompt && !isStandaloneMode()) {
-              title.innerHTML = '📲 <strong>Telefona Kur:</strong> Sağ üstteki <strong>⋮ (Üç Nokta) → Uygulamayı yükle / Ana ekrana ekle</strong> deyin. (Mi Tarayıcıdaysanız Chrome\'da açın)';
-              actions.innerHTML = `
-                <button onclick="openInAndroidChrome()" style="flex:1;background:#fef08a;color:#0f172a;">🌐 Chrome'da Aç</button>
-                <button onclick="copyAppLink(this)" style="background:rgba(255,255,255,0.2);color:#fff;">📋 Linki Kopyala</button>
-              `;
-              banner.style.display = 'flex';
-            }
-          }, 1500);
-        }
-      } else if (isIOS) {
+      if (isIOS) {
         const isIOSSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS|WhatsApp|FBAN|FBAV|Instagram/i.test(ua);
         if (isIOSSafari) {
           title.innerHTML = '🍎 <strong>iPhone\'a Kurulum:</strong> Alt ortadaki <strong>Paylaş (↑)</strong> butonuna dokunup <strong>"Ana Ekrana Ekle"</strong> deyin.';
           actions.innerHTML = '';
-          banner.style.display = 'flex';
         } else {
           title.innerHTML = '🍎 <strong>iPhone\'a kurmak için Safari\'de açın:</strong> Linki kopyalayıp Safari\'ye yapıştırın, ardından <strong>Paylaş (↑) → Ana Ekrana Ekle</strong> deyin.';
           actions.innerHTML = `<button onclick="copyAppLink(this)" style="flex:1;background:#fef08a;color:#0f172a;">📋 Linki Kopyala</button>`;
-          banner.style.display = 'flex';
         }
+        banner.style.display = 'flex';
+      } else {
+        // Show immediately on ANY non-iOS browser (Xiaomi Mi Browser, HyperOS, Chrome, etc.)
+        title.innerHTML = '📲 <strong>Telefona Uygulama Olarak Kur:</strong> Chrome\'da açıp sağ üst <strong>⋮ → Uygulamayı yükle / Ana ekrana ekle</strong> deyin.';
+        actions.innerHTML = `
+          <button onclick="openInAndroidChrome()" style="flex:1;background:#fef08a;color:#0f172a;">🌐 Chrome'da Aç</button>
+          <button onclick="copyAppLink(this)" style="background:rgba(255,255,255,0.2);color:#fff;">📋 Linki Kopyala</button>
+        `;
+        banner.style.display = 'flex';
       }
     }
 

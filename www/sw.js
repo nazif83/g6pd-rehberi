@@ -1,4 +1,4 @@
-const CACHE_NAME = 'g6pd-offline-v11-10';
+const CACHE_NAME = 'g6pd-offline-v11-11';
 const ASSETS = [
   './',
   './index.html',
