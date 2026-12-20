@@ -1141,6 +1141,15 @@
           }
         }
       }
+      // Preserve critical international/reference G6PD drugs (REF-*) from built-in DB
+      for (const [k, v] of Object.entries(DEFAULT_DRUG_MAP || {})) {
+        if (k.startsWith('REF-') && !newMap[k]) {
+          newMap[k] = v;
+          if (v[2] === 'r') rCount++;
+          else if (v[2] === 'y' || v[2] === 'yp') yCount++;
+          else gCount++;
+        }
+      }
       return { newMap, rCount, yCount, gCount };
     }
 
