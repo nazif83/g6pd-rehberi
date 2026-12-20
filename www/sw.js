@@ -1,4 +1,4 @@
-const CACHE_NAME = 'g6pd-offline-v11-8';
+const CACHE_NAME = 'g6pd-offline-v11-10';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const ASSETS = [
   './ornek_ilac_sablonu.xlsx',
   './manifest.json?v=11',
   './icon.svg?v=11',
+  './icon-192.png?v=11',
+  './icon-512.png?v=11',
   './apple-touch-icon.png?v=11'
 ];
 

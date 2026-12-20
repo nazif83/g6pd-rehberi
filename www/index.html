@@ -217,7 +217,7 @@
       <button onclick="window.location.reload()">Şimdi Yenile</button>
     </div>
     <div id="justUpdatedBanner" class="update-banner" style="background:linear-gradient(135deg,#0f766e,#115e59);border-color:#2dd4bf;">
-      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.8)!</span>
+      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v11.10)!</span>
       <button onclick="document.getElementById('justUpdatedBanner').style.display='none'">Tamam</button>
     </div>
     <div id="updateBanner" class="update-banner">
@@ -434,7 +434,7 @@
 
       <!-- SECRET 5-TAP TRIGGER -->
       <div id="secretVersionFooter" onclick="handleVersionTap()" style="text-align:center;padding:14px 8px;color:var(--muted);font-size:11.5px;user-select:none;cursor:pointer;">
-        G6PD İlaç & Besin Rehberi (v11.8) • Liste <span id="footerVersionNum">2026.12.18</span>
+        G6PD İlaç & Besin Rehberi (v11.10) • Liste <span id="footerVersionNum">2026.12.18</span>
       </div>
     </section>
   </main>
@@ -479,7 +479,7 @@
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="drugs_db.js"></script>
   <script>
-    const APP_VERSION = '11.8';
+    const APP_VERSION = '11.10';
     try {
       const prevAppVer = localStorage.getItem('g6pd_app_ver');
       if (prevAppVer && prevAppVer !== APP_VERSION) {
@@ -1766,6 +1766,17 @@
             <button onclick="copyAppLink(this)" style="background:rgba(255,255,255,0.2);color:#fff;">📋 Linki Kopyala</button>
           `;
           banner.style.display = 'flex';
+        } else {
+          setTimeout(() => {
+            if (!deferredInstallPrompt && !isStandaloneMode()) {
+              title.innerHTML = '📲 <strong>Telefona Kur:</strong> Sağ üstteki <strong>⋮ (Üç Nokta) → Uygulamayı yükle / Ana ekrana ekle</strong> deyin. (Mi Tarayıcıdaysanız Chrome\'da açın)';
+              actions.innerHTML = `
+                <button onclick="openInAndroidChrome()" style="flex:1;background:#fef08a;color:#0f172a;">🌐 Chrome'da Aç</button>
+                <button onclick="copyAppLink(this)" style="background:rgba(255,255,255,0.2);color:#fff;">📋 Linki Kopyala</button>
+              `;
+              banner.style.display = 'flex';
+            }
+          }, 1500);
         }
       } else if (isIOS) {
         const isIOSSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS|WhatsApp|FBAN|FBAV|Instagram/i.test(ua);
