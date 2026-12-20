@@ -374,7 +374,7 @@
             Yukarıdan yeni TİTCK Excel'ini seçtikten sonra dosya indirip elle yüklemeden doğrudan GitHub deponuzdaki <code>www/</code> klasörüne yayınlayabilirsiniz. Bu bilgiler <strong>sadece bu cihazda</strong> saklanır.
           </p>
           <div style="display:flex;flex-direction:column;gap:8px;">
-            <input id="ghOwnerInput" class="search-input" type="text" placeholder="GitHub Kullanıcı Adınız (örn: nazifkorkut)" />
+            <input id="ghOwnerInput" class="search-input" type="text" placeholder="GitHub Kullanıcı Adınız (örn: g6pdrehber)" />
             <input id="ghRepoInput" class="search-input" type="text" placeholder="Depo (Repository) Adı (örn: g6pd-rehberi)" />
             <input id="ghBranchInput" class="search-input" type="text" value="main" placeholder="Dal / Branch (varsayılan: main)" />
             <input id="ghTokenInput" class="search-input" type="password" placeholder="GitHub Access Token (github_pat_... veya ghp_...)" />
@@ -1049,7 +1049,7 @@
         const commentLen = view.getUint16(pos + 32, true), localOffset = view.getUint32(pos + 42, true);
         const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
         pos += 46 + nameLen + extraLen + commentLen;
-        if (name === 'xl/sharedStrings.xml' || name === 'xl/worksheets/sheet1.xml' || name === 'xl/worksheets/sheet2.xml') {
+        if (name === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/i.test(name)) {
           const lNameLen = view.getUint16(localOffset + 26, true), lExtraLen = view.getUint16(localOffset + 28, true);
           const dataStart = localOffset + 30 + lNameLen + lExtraLen;
           const slice = bytes.subarray(dataStart, dataStart + compSize);
@@ -1157,8 +1157,8 @@
           if (typeof DecompressionStream === 'undefined') throw new Error('Bu tarayıcı .xlsx sıkıştırma açmayı desteklemiyor. Lütfen dosyayı CSV olarak kaydedip yükleyin.');
           const xmls = await extractXlsxXmlFiles(await file.arrayBuffer());
           const shared = parseSharedStrings(xmls['xl/sharedStrings.xml']);
-          if (xmls['xl/worksheets/sheet1.xml']) rowSets.push(parseSheetRows(xmls['xl/worksheets/sheet1.xml'], shared));
-          if (xmls['xl/worksheets/sheet2.xml']) rowSets.push(parseSheetRows(xmls['xl/worksheets/sheet2.xml'], shared));
+          const sheetNames = Object.keys(xmls).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k)).sort();
+          for (const sn of sheetNames) rowSets.push(parseSheetRows(xmls[sn], shared));
         }
         const { newMap, rCount, yCount, gCount } = rowsToDrugMap(rowSets);
         const total = Object.keys(newMap).length;
@@ -1249,7 +1249,7 @@
         const res = await fetch(baseUrl + 'version.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error('Sunucuya ulaşılamadı');
         const info = await res.json();
-        if (info && info.version && info.version > CURRENT_VERSION) {
+        if (info && info.version && info.version !== CURRENT_VERSION) {
           PENDING_REMOTE_INFO = info;
           document.getElementById('updateBannerText').textContent = `🔔 Yeni ilaç listesi mevcut (${info.date || info.version})`;
           document.getElementById('updateBanner').style.display = 'flex';
@@ -1314,7 +1314,7 @@
 
     function exportGithubVersionJson() {
       const now = new Date();
-      const ver = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+      const ver = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}.${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
       const dateStr = now.toLocaleDateString('tr-TR');
       const obj = { version: ver, date: dateStr, count: Object.keys(ACTIVE_DRUG_MAP || {}).length };
       downloadTextFile('version.json', JSON.stringify(obj, null, 2), 'application/json;charset=utf-8');
@@ -1330,6 +1330,10 @@
         }
       } catch (e) {}
       setTimeout(() => checkRemoteUpdate(false), 1500);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkRemoteUpdate(false);
+      });
+      window.addEventListener('online', () => checkRemoteUpdate(false));
     })();
 
     // --- Recent Drugs History (Last 5) ---
@@ -1606,7 +1610,7 @@
 
       try {
         const now = new Date();
-        const ver = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+        const ver = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}.${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
         const dateStr = now.toLocaleDateString('tr-TR');
         const count = Object.keys(ACTIVE_DRUG_MAP || {}).length;
 
@@ -1620,6 +1624,8 @@
         await githubUpsertFile(owner, repo, branch, token, 'www/version.json', versionJsonContent, `Surum bilgisi guncellendi (${ver})`);
 
         CURRENT_VERSION = ver;
+        ACTIVE_DB_META = { source: `TİTCK ${dateStr} (Yayınlandı)`, version: ver };
+        await idbSet('custom_drug_meta', ACTIVE_DB_META);
         document.getElementById('dbVersionLabel').textContent = 'Sürüm: ' + ver;
         document.getElementById('footerVersionNum').textContent = ver;
 
