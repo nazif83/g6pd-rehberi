@@ -35,11 +35,21 @@
     }
     .brand h1 { font-size: 15px; font-weight: 700; }
     .brand p { font-size: 11px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
     .sound-btn {
       background: var(--card); border: 1px solid var(--card-border);
-      color: var(--text); padding: 7px 11px; border-radius: 10px;
+      color: var(--text); padding: 7px 10px; border-radius: 10px;
       font-size: 12px; font-weight: 600; cursor: pointer;
     }
+    .top-action-btn {
+      padding: 7px 11px; border-radius: 10px; border: none;
+      font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .top-action-btn.install-mode { background: #22c55e; color: #052e16; }
+    .top-action-btn.update-mode { background: #0ea5e9; color: #082f49; }
+    .top-action-btn.update-ready { background: #facc15; color: #0f172a; animation: pulseBtn 1.2s infinite alternate; }
+    @keyframes pulseBtn { from { transform: scale(1); } to { transform: scale(1.04); } }
     main { max-width: 640px; margin: 0 auto; padding: 14px; }
     .disclaimer {
       background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35);
@@ -208,7 +218,10 @@
         <p id="dbCountText">Veritabanı yükleniyor...</p>
       </div>
     </div>
-    <button id="soundToggle" class="sound-btn">🔊 Ses Açık</button>
+    <div class="header-actions">
+      <button id="topActionBtn" class="top-action-btn install-mode" onclick="handleTopActionClick()">⬇️ Yükle</button>
+      <button id="soundToggle" class="sound-btn">🔊</button>
+    </div>
   </header>
 
   <main>
@@ -217,20 +230,14 @@
       <button onclick="window.location.reload()">Şimdi Yenile</button>
     </div>
     <div id="justUpdatedBanner" class="update-banner" style="background:linear-gradient(135deg,#0f766e,#115e59);border-color:#2dd4bf;">
-      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v12.0)!</span>
+      <span id="justUpdatedText">✅ Uygulama yeni sürüme güncellendi (v12.1)!</span>
       <button onclick="document.getElementById('justUpdatedBanner').style.display='none'">Tamam</button>
     </div>
     <div id="updateBanner" class="update-banner">
       <span id="updateBannerText">🔔 Yeni ilaç listesi mevcut!</span>
       <button id="applyRemoteBtn" onclick="applyRemoteUpdate()">Şimdi Güncelle</button>
     </div>
-    <div id="smartInstallBanner" class="update-banner" style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8);border-color:#60a5fa;flex-direction:column;align-items:stretch;gap:8px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <span id="smartInstallTitle" style="font-size:12.5px;line-height:1.35;">📲 Uygulamayı telefonunuza kurun</span>
-        <button onclick="dismissInstallBanner()" style="background:rgba(255,255,255,0.18);color:#fff;padding:4px 8px;font-size:11px;">✕</button>
-      </div>
-      <div id="smartInstallActions" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
-    </div>
+
     <div class="disclaimer" style="padding:8px 11px;font-size:11px;">
       <strong>⚠️ Tıbbi Uyarı:</strong> Bilgilendirme amaçlıdır; tanı ve ilaç değişikliği için mutlaka hekiminize veya eczacınıza danışın.
     </div>
@@ -434,7 +441,7 @@
 
       <!-- SECRET 5-TAP TRIGGER -->
       <div id="secretVersionFooter" onclick="handleVersionTap()" style="text-align:center;padding:14px 8px;color:var(--muted);font-size:11.5px;user-select:none;cursor:pointer;">
-        G6PD İlaç & Besin Rehberi (v12.0) • Liste <span id="footerVersionNum">2026.12.18</span>
+        G6PD İlaç & Besin Rehberi (v12.1) • Liste <span id="footerVersionNum">2026.12.18</span>
       </div>
     </section>
   </main>
@@ -476,10 +483,22 @@
     </div>
   </div>
 
+    <!-- INSTALL GUIDE MODAL -->
+  <div id="installGuideModal" style="position:fixed;inset:0;z-index:115;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.88);padding:20px;">
+    <div style="background:var(--card);border:1px solid var(--card-border);border-radius:16px;padding:20px;width:100%;max-width:360px;text-align:left;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span style="font-size:16px;font-weight:800;">📲 Uygulamayı Telefona Kur</span>
+        <button onclick="closeInstallModal()" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <div id="installGuideBody" style="font-size:13px;color:#e2e8f0;line-height:1.55;margin-bottom:14px;"></div>
+      <div id="installGuideActions" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <script src="drugs_db.js"></script>
   <script>
-    const APP_VERSION = '12.0';
+    const APP_VERSION = '12.1';
     try {
       const prevAppVer = localStorage.getItem('g6pd_app_ver');
       if (prevAppVer && prevAppVer !== APP_VERSION) {
@@ -633,7 +652,7 @@
 
     document.getElementById('soundToggle').addEventListener('click', (e) => {
       soundEnabled = !soundEnabled;
-      e.target.textContent = soundEnabled ? '🔊 Ses Açık' : '🔇 Ses Kapalı';
+      e.target.textContent = soundEnabled ? '🔊' : '🔇';
     });
 
     function playBeep(type) {
@@ -1333,7 +1352,7 @@
         if (info && info.version && info.version !== CURRENT_VERSION) {
           PENDING_REMOTE_INFO = info;
           document.getElementById('updateBannerText').textContent = `🔔 Yeni ilaç listesi mevcut (${info.date || info.version})`;
-          document.getElementById('updateBanner').style.display = 'flex';
+          document.getElementById('updateBanner').style.display = 'flex'; if (typeof updateTopActionBtnUI === 'function') updateTopActionBtnUI();
           if (manual && statusEl) statusEl.textContent = `🔔 Yeni sürüm bulundu: ${info.date || info.version} (${(info.count || '').toLocaleString('tr-TR')} ilaç)`;
         } else {
           if (manual && statusEl) statusEl.textContent = `✅ İlaç listeniz güncel (Sürüm: ${CURRENT_VERSION}).`;
@@ -1721,24 +1740,36 @@
       }
     }
 
-    // --- Smart Install & Browser Redirect (Android Chrome / Mi Browser / iOS Safari) ---
+    // --- Unified Top Install / Update Button Logic ---
     let deferredInstallPrompt = null;
+    let hasAppUpdateReady = false;
 
     function isStandaloneMode() {
       return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     }
 
-    function dismissInstallBanner() {
-      const b = document.getElementById('smartInstallBanner');
-      if (b) b.style.display = 'none';
-      try { sessionStorage.setItem('g6pd_install_dismissed', '1'); } catch (e) {}
+    function updateTopActionBtnUI() {
+      const btn = document.getElementById('topActionBtn');
+      if (!btn) return;
+      if (isStandaloneMode()) {
+        if (hasAppUpdateReady || PENDING_REMOTE_INFO) {
+          btn.className = 'top-action-btn update-ready';
+          btn.textContent = '🔔 Güncelle';
+        } else {
+          btn.className = 'top-action-btn update-mode';
+          btn.textContent = '🔄 Güncelle';
+        }
+      } else {
+        btn.className = 'top-action-btn install-mode';
+        btn.textContent = '⬇️ Yükle';
+      }
     }
 
     function copyAppLink(btn) {
       const url = window.location.href;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(() => {
-          btn.textContent = '✅ Kopyalandı!';
+          btn.textContent = '✅ Link Kopyalandı!';
           setTimeout(() => { btn.textContent = '📋 Linki Kopyala'; }, 2000);
         }).catch(() => prompt('Linki kopyalayın:', url));
       } else {
@@ -1752,68 +1783,107 @@
       window.location.href = `intent://${url}#Intent;scheme=${scheme};package=com.android.chrome;end`;
     }
 
-    async function triggerNativeInstall() {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      if (choice && choice.outcome === 'accepted') {
-        dismissInstallBanner();
-      }
+    function closeInstallModal() {
+      const m = document.getElementById('installGuideModal');
+      if (m) m.style.display = 'none';
     }
 
-    function initSmartInstallBanner() {
-      if (isStandaloneMode()) return;
-      try { if (sessionStorage.getItem('g6pd_install_dismissed') === '1') return; } catch (e) {}
-
+    function openInstallGuideModal() {
       const ua = navigator.userAgent || '';
-      const isAndroid = /Android/i.test(ua);
       const isIOS = /iPhone|iPad|iPod/i.test(ua);
-      const banner = document.getElementById('smartInstallBanner');
-      const title = document.getElementById('smartInstallTitle');
-      const actions = document.getElementById('smartInstallActions');
-      if (!banner || !title || !actions) return;
+      const body = document.getElementById('installGuideBody');
+      const actions = document.getElementById('installGuideActions');
+      const modal = document.getElementById('installGuideModal');
+      if (!body || !actions || !modal) return;
 
       if (isIOS) {
-        const isIOSSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS|WhatsApp|FBAN|FBAV|Instagram/i.test(ua);
-        if (isIOSSafari) {
-          title.innerHTML = '🍎 <strong>iPhone\'a Kurulum:</strong> Alt ortadaki <strong>Paylaş (↑)</strong> butonuna dokunup <strong>"Ana Ekrana Ekle"</strong> deyin.';
-          actions.innerHTML = '';
-        } else {
-          title.innerHTML = '🍎 <strong>iPhone\'a kurmak için Safari\'de açın:</strong> Linki kopyalayıp Safari\'ye yapıştırın, ardından <strong>Paylaş (↑) → Ana Ekrana Ekle</strong> deyin.';
-          actions.innerHTML = `<button onclick="copyAppLink(this)" style="flex:1;background:#fef08a;color:#0f172a;">📋 Linki Kopyala</button>`;
-        }
-        banner.style.display = 'flex';
-      } else {
-        // Show immediately on ANY non-iOS browser (Xiaomi Mi Browser, HyperOS, Chrome, etc.)
-        title.innerHTML = '📲 <strong>Telefona Uygulama Olarak Kur:</strong> Chrome\'da açıp sağ üst <strong>⋮ → Uygulamayı yükle / Ana ekrana ekle</strong> deyin.';
-        actions.innerHTML = `
-          <button onclick="openInAndroidChrome()" style="flex:1;background:#fef08a;color:#0f172a;">🌐 Chrome'da Aç</button>
-          <button onclick="copyAppLink(this)" style="background:rgba(255,255,255,0.2);color:#fff;">📋 Linki Kopyala</button>
+        body.innerHTML = `
+          <p style="margin-bottom:8px;">iPhone'a uygulama olarak kurmak için <strong>Safari</strong> tarayıcısında şu 2 adımı yapın:</p>
+          <ol style="padding-left:18px;">
+            <li>Ekranın alt ortasındaki <strong>Paylaş (↑)</strong> butonuna dokunun.</li>
+            <li>Listeden <strong>"Ana Ekrana Ekle"</strong> seçeneğine dokunun.</li>
+          </ol>
         `;
-        banner.style.display = 'flex';
+        actions.innerHTML = `
+          <button class="btn btn-primary" onclick="copyAppLink(this)">📋 Linki Kopyala</button>
+          <button class="btn btn-secondary" onclick="closeInstallModal()">Kapat</button>
+        `;
+      } else {
+        body.innerHTML = `
+          <p style="margin-bottom:8px;">Xiaomi ve Android telefonlarda kurulum için <strong>Google Chrome</strong> gereklidir:</p>
+          <ol style="padding-left:18px;">
+            <li>Aşağıdaki <strong>"Chrome'da Aç"</strong> butonuna dokunun.</li>
+            <li>Chrome açılınca sağ üstteki <strong>⋮ (üç nokta)</strong> menüsünden <strong>"Ana ekrana ekle"</strong> veya <strong>"Uygulamayı yükle"</strong> deyin.</li>
+          </ol>
+        `;
+        actions.innerHTML = `
+          <button class="btn btn-success" onclick="openInAndroidChrome()">🌐 Chrome'da Aç</button>
+          <button class="btn btn-primary" onclick="copyAppLink(this)">📋 Linki Kopyala</button>
+          <button class="btn btn-secondary" onclick="closeInstallModal()">Kapat</button>
+        `;
+      }
+      modal.style.display = 'flex';
+    }
+
+    async function handleTopActionClick() {
+      if (isStandaloneMode()) {
+        if (hasAppUpdateReady) {
+          window.location.reload();
+          return;
+        }
+        if (PENDING_REMOTE_INFO) {
+          applyRemoteUpdate();
+          return;
+        }
+        const btn = document.getElementById('topActionBtn');
+        if (btn) btn.textContent = '⏳ Kontrol...';
+        await checkRemoteUpdate(true);
+        if (hasAppUpdateReady) {
+          window.location.reload();
+        } else if (PENDING_REMOTE_INFO) {
+          updateTopActionBtnUI();
+        } else {
+          if (btn) btn.textContent = '✅ Güncel';
+          setTimeout(updateTopActionBtnUI, 2000);
+        }
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === 'accepted') {
+          updateTopActionBtnUI();
+        }
+      } else {
+        openInstallGuideModal();
       }
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      if (isStandaloneMode()) return;
-      const banner = document.getElementById('smartInstallBanner');
-      const title = document.getElementById('smartInstallTitle');
-      const actions = document.getElementById('smartInstallActions');
-      if (banner && title && actions) {
-        title.innerHTML = '📲 <strong>G6PD Rehberi\'ni telefonunuza kurun</strong> (İnternetsiz çalışır)';
-        actions.innerHTML = `<button onclick="triggerNativeInstall()" style="flex:1;background:#4ade80;color:#0f172a;">⬇️ Uygulamayı Telefona Kur</button>`;
-        banner.style.display = 'flex';
-      }
+      updateTopActionBtnUI();
     });
 
     window.addEventListener('appinstalled', () => {
-      dismissInstallBanner();
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('topActionBtn');
+      if (btn) {
+        btn.className = 'top-action-btn update-mode';
+        btn.textContent = '🔄 Güncelle';
+      }
     });
 
-    initSmartInstallBanner();
+    const _origShowAppUpdateBanner = showAppUpdateBanner;
+    showAppUpdateBanner = function() {
+      hasAppUpdateReady = true;
+      _origShowAppUpdateBanner();
+      updateTopActionBtnUI();
+    };
+
+    updateTopActionBtnUI();
 
   </script>
 </body>
